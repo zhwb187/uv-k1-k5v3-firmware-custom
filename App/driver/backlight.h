@@ -34,6 +34,7 @@ extern uint8_t gBacklightBrightness;
 void BACKLIGHT_InitHardware();
 void BACKLIGHT_UpdateTickless(void);
 void BACKLIGHT_TurnOn();
+void BACKLIGHT_TurnOnNow(void);
 void BACKLIGHT_TurnOff();
 bool BACKLIGHT_IsOn();
 void BACKLIGHT_SetBrightness(uint8_t brigtness);

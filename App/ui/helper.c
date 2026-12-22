@@ -21,10 +21,16 @@
 #include "font.h"
 #include "fw_assets.h"
 #include "ui/helper.h"
+#ifdef ENABLE_FEAT_F4HWN_CN
+#include "cn_font.h"
+#endif
 #include "ui/inputbox.h"
 #include "misc.h"
 #include "settings.h"
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+#include "ui/ui_texttab_zh.h"
+#else
 static const char gUiText[UI_TEXT_COUNT][UI_TEXT_SIZE] FW_ASSET = {
     [UI_TEXT_VFO_NORMAL]           = "",
     [UI_TEXT_VFO_BUSY]             = "BUSY",
@@ -59,6 +65,7 @@ static const char gUiText[UI_TEXT_COUNT][UI_TEXT_SIZE] FW_ASSET = {
     [UI_TEXT_NOT_SUPPORTED]        = "NOT SUPPORTED",
     [UI_TEXT_ERROR]                = "ERROR",
 };
+#endif
 
 void UI_LoadText(char *buffer, uint32_t size, UI_Text_t text)
 {
@@ -102,10 +109,25 @@ void UI_PrintStringBuffer(const char *pString, uint8_t *buffer, const uint8_t *f
 {
     const size_t Length = strlen(pString);
     const unsigned int char_spacing = FONT_SMALL_WIDTH + 1u;
+#ifdef ENABLE_FEAT_F4HWN_CN
+    uint32_t pos = 0;                          /* column of the next character */
+#endif
     for (size_t i = 0; i < Length; i++) {
+#ifdef ENABLE_FEAT_F4HWN_CN
+        if (CN_IsGb(pString + i)) {
+            CN_DrawSmall(CN_GbCode(pString + i), buffer + pos + 1);
+            pos += CN_SMALL_ADVANCE;
+            i++;
+            continue;
+        }
+#endif
         const unsigned int index = pString[i] - ' ' - 1;
         if (pString[i] > ' ' && pString[i] < 127) {
+#ifdef ENABLE_FEAT_F4HWN_CN
+            const uint32_t offset = pos + 1;
+#else
             const uint32_t offset = i * char_spacing + 1;
+#endif
 #ifdef ENABLE_FEAT_F4HWN_FW_ASSETS
             FW_ASSETS_Read(font + index * FONT_SMALL_WIDTH,
                            buffer + offset, FONT_SMALL_WIDTH);
@@ -120,6 +142,9 @@ void UI_PrintStringBuffer(const char *pString, uint8_t *buffer, const uint8_t *f
             }
 #endif
         }
+#ifdef ENABLE_FEAT_F4HWN_CN
+        pos += char_spacing;
+#endif
     }
 }
 
@@ -132,11 +157,16 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
 {
     size_t i;
     size_t Length = strlen(pString);
+#ifdef ENABLE_FEAT_F4HWN_CN
+    const size_t required = CN_WidthBig(pString, Width);
+    unsigned int pos = 0;                      /* column of the next character */
+#else
+    const size_t required = Length * Width;
+#endif
 
     if (End > Start)
     {
         const size_t available = (size_t)End - Start + 1u;
-        const size_t required = Length * Width;
 
         if (available > required)
             Start += (available - required) / 2u;
@@ -144,7 +174,23 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
 
     for (i = 0; i < Length; i++)
     {
+#ifdef ENABLE_FEAT_F4HWN_CN
+        const unsigned int ofs = (unsigned int)Start + pos;
+        if (CN_IsGb(pString + i))
+        {
+            if (ofs < LCD_WIDTH)        /* clip at the screen edge, never wrap to the next line */
+                CN_DrawBig(CN_GbCode(pString + i),
+                           gFrameBuffer[Line + 0] + ofs,
+                           gFrameBuffer[Line + 1] + ofs,
+                           (uint8_t)(LCD_WIDTH - ofs));
+            pos += CN_BIG_ADVANCE;
+            i++;
+            continue;
+        }
+        pos += Width;
+#else
         const unsigned int ofs   = (unsigned int)Start + (i * Width);
+#endif
         if (pString[i] > ' ' && pString[i] < 127)
         {
             const unsigned int index = pString[i] - ' ' - 1;
@@ -170,11 +216,15 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
 
 void UI_PrintStringSmall(const char *pString, uint8_t Start, uint8_t End, uint8_t Line, const uint8_t *font)
 {
-    const size_t Length = strlen(pString);
     const unsigned int char_spacing = FONT_SMALL_WIDTH + 1u;
+#ifdef ENABLE_FEAT_F4HWN_CN
+    const size_t width = CN_WidthSmall(pString, char_spacing);
+#else
+    const size_t width = strlen(pString) * char_spacing;
+#endif
 
     if (End > Start) {
-        Start += (((End - Start) - Length * char_spacing) + 1) / 2;
+        Start += (((End - Start) - width) + 1) / 2;
     }
 
     UI_PrintStringBuffer(pString, gFrameBuffer[Line] + Start, font);
@@ -192,11 +242,14 @@ void UI_PrintStringSmallNormalInverse(const char *pString, uint8_t Start, uint8_
     UI_PrintStringSmallNormal(pString, Start, End, Line);
 
     // Now invert the framebuffer bits for the rendered area
+    uint8_t x_start = Start;
+#ifdef ENABLE_FEAT_F4HWN_CN
+    uint8_t x_end   = Start + CN_WidthSmall(pString, 7) + 1;
+#else
     uint8_t len = strlen(pString);
     uint8_t char_width = 7; // small font is typically 6px wide
-
-    uint8_t x_start = Start;
     uint8_t x_end   = Start + (len * char_width) + 1;
+#endif
 
     if (End != 0 && x_end > End)
         x_end = End;
@@ -450,7 +503,11 @@ void UI_DisplayPopup(const char *string)
     // }
     // DrawRectangle(9,9, 118,38, true);
     UI_PrintString(string, 9, 118, 2, 8);
+#ifdef ENABLE_FEAT_F4HWN_CN
+    UI_PrintString(ZH_PRESS_EXIT, 9, 118, 5, 8);     // pages 5-6 are free: 16x16 characters
+#else
     UI_PrintStringSmallNormal("Press EXIT", 9, 118, 6);
+#endif
 }
 
 void UI_DisplayClear(void)

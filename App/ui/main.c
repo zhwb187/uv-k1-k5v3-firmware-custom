@@ -288,7 +288,11 @@ static void UI_MAIN_DrawScanListName(void)
 
     // Manual formatting instead of snprintf: much smaller on a divide-less M0 core
     UI_LoadText(text, sizeof(text), UI_TEXT_SCAN_LIST);
+#ifdef ENABLE_FEAT_F4HWN_CN
+    char *p = text + strlen(text);           // the Chinese prefix has another length
+#else
     char *p = text + 10;                     // sizeof("SCAN LIST ") - 1
+#endif
 
     if (scan_list == SCAN_LIST_MODE_MIX) {
         *p++ = 'M'; *p++ = 'I'; *p++ = 'X';
@@ -1505,6 +1509,9 @@ void UI_DisplayMain(void)
 #endif
 
     unsigned int activeTxVFO = gRxVfoIsActive ? gEeprom.RX_VFO : gEeprom.TX_VFO;
+#ifdef ENABLE_FEAT_F4HWN_CN
+    uint32_t centerFreq = 0;      // dual VFO, name + frequency: the main channel's frequency goes to the free center line
+#endif
 
     for (unsigned int vfo_num = 0; vfo_num < 2; vfo_num++)
     {
@@ -1576,7 +1583,7 @@ void UI_DisplayMain(void)
                         shift = 3;
                     }
 
-                    UI_PrintString("ScnRng", 7, 0, line + shift, 8);
+                    UI_PrintString(UI_STR("ScnRng", ZH_SCNRNG), 7, 0, line + shift, 8);
                     UI_FormatFrequency(gScanRangeStart, String);
                     UI_PrintStringSmallNormal(String, 56, 0, line + shift);
                     UI_FormatFrequency(gScanRangeStop, String);
@@ -1595,7 +1602,7 @@ void UI_DisplayMain(void)
                     gScanRangeStart = 0;
                 }
 #else
-                UI_PrintString("ScnRng", 7, 0, line, 8);
+                UI_PrintString(UI_STR("ScnRng", ZH_SCNRNG), 7, 0, line, 8);
                 UI_FormatFrequency(gScanRangeStart, String);
                 UI_PrintStringSmallNormal(String, 56, 0, line);
                 UI_FormatFrequency(gScanRangeStop, String);
@@ -1723,6 +1730,7 @@ void UI_DisplayMain(void)
                         if(gRxVfo->Modulation == MODULATION_AM) {
                             #ifdef ENABLE_FEAT_F4HWN_AUDIO
                                 FW_ASSETS_STRCPY(String, gSubMenu_SET_AUD_AM, gSetting_set_audio_am);
+                                UI_KeepLastLine(String);   // 3x5 font: the English part only
                             #else
                                 strcpy(String, "AIR");
                             #endif
@@ -1733,6 +1741,7 @@ void UI_DisplayMain(void)
                         else {
                             #ifdef ENABLE_FEAT_F4HWN_AUDIO
                                 FW_ASSETS_STRCPY(String, gSubMenu_SET_AUD_FM, gSetting_set_audio_fm);
+                                UI_KeepLastLine(String);   // 3x5 font: the English part only
                             #else
                                 strcpy(String, "RX");
                             #endif
@@ -2006,6 +2015,13 @@ void UI_DisplayMain(void)
                             }
                             else
                             {
+#ifdef ENABLE_FEAT_F4HWN_CN
+                                // the name in 16x16 characters over both rows of the VFO
+                                String[10] = 0;
+                                UI_PrintString(String, 33, 0, line, 8);
+                                if (isMainVFO)
+                                    centerFreq = frequency;
+#else
                                 if(activeTxVFO == vfo_num) {
                                     UI_PrintStringSmallBold(String, 32 + 4, 0, line);
                                 }
@@ -2013,6 +2029,7 @@ void UI_DisplayMain(void)
                                 {
                                     UI_PrintStringSmallNormal(String, 32 + 4, 0, line);     
                                 }
+#endif
                             }
 #else
                             UI_PrintStringSmallBold(String, 32 + 4, 0, line);
@@ -2035,11 +2052,13 @@ void UI_DisplayMain(void)
                                     UI_PrintString(String, 32, 0, line + 3, 8);
                                 }
                             }
+#ifndef ENABLE_FEAT_F4HWN_CN
                             else
                             {
                                 sprintf(String, "%03u.%05u", frequency / 100000, frequency % 100000);
                                 UI_PrintStringSmallNormal(String, 32 + 4, 0, line + 1);
                             }
+#endif
 #else                           // show the channel frequency below the channel number/name
                             sprintf(String, "%03u.%05u", frequency / 100000, frequency % 100000);
                             UI_PrintStringSmallNormal(String, 32 + 4, 0, line + 1);
@@ -2549,6 +2568,29 @@ void UI_DisplayMain(void)
 #endif
         }
     }
+
+#ifdef ENABLE_FEAT_F4HWN_CN
+    // The center line is free: show the main channel's frequency at its right end.
+    if (centerFreq != 0 && center_line == CENTER_LINE_NONE && !isMainOnly()
+#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
+        && !gFullWatchArrowsVisible
+#endif
+        )
+    {
+        sprintf(String, "%03u.%05u", centerFreq / 100000, centerFreq % 100000);
+        UI_PrintStringSmallNormal(String, LCD_WIDTH - 1 - 9 * 7, 0, 3);
+
+        // A triangle and a blank before the frequency point to the channel it belongs to: tip up when
+        // the main channel is the upper one, tip down when it is the lower one. It sits in the column of
+        // the first character of the power text of the channel rows ("L5": the L).
+        static const uint8_t triUp[7]   = { 0x20, 0x30, 0x38, 0x3C, 0x38, 0x30, 0x20 };
+        static const uint8_t triDown[7] = { 0x04, 0x0C, 0x1C, 0x3C, 0x1C, 0x0C, 0x04 };
+        const uint8_t *tri = (gEeprom.TX_VFO == 0) ? triUp : triDown;
+        const uint8_t triX = 51;
+        for (uint8_t i = 0; i < sizeof(triUp); i++)
+            gFrameBuffer[3][triX + i] |= tri[i];
+    }
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN
     //#ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS

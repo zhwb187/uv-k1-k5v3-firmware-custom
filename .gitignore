@@ -27,3 +27,14 @@ App/apps/*/*_app_blob.h
 App/apps/*/*_assets.h
 App/apps/*/test/out/
 build/apps/
+
+# Overlay-app build artifacts of apps-my and the generated Chinese font images
+App/apps-my/*/*.elf
+App/apps-my/*/*.bin
+App/apps-my/*/*.map
+App/apps-my/*/*.app
+App/apps-my/*/*_app_blob.h
+App/apps-my/*/*_assets.h
+App/apps-my/*/test/out/
+App/apps/*/*.app
+tools/cnfont/out/

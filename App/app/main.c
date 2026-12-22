@@ -712,6 +712,10 @@ static void MAIN_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
             // Restore full VFO state on long press EXIT
             VFO_RestoreBackup();
 
+            // then the programmable EXIT long-press action
+            if (gCurrentFunction != FUNCTION_TRANSMIT && gScanStateDir == SCAN_OFF && gInputBoxIndex == 0)
+                ACTION_ExitKey(true);
+
             gRequestDisplayScreen = DISPLAY_MAIN;
         }
 
@@ -732,8 +736,12 @@ static void MAIN_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
 #endif
     {
         if (gScanStateDir == SCAN_OFF) {
-            if (gInputBoxIndex == 0)
+            if (gInputBoxIndex == 0) {
+                // nothing to cancel: the programmable EXIT short-press action (default: switch VFO A/B)
+                if (gCurrentFunction != FUNCTION_TRANSMIT)
+                    ACTION_ExitKey(false);
                 return;
+            }
             gInputBox[--gInputBoxIndex] = 10;
 
             // Restore full VFO state when back to 0
@@ -824,7 +832,7 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
 
                 gUpdateStatus   = true;
 
-                ACTION_Handle(KEY_MENU, bKeyPressed, bKeyHeld);
+                ACTION_Handle(KEY_MENU, bKeyPressed, bKeyHeld);   // the configurable "M long" key action
             }
         }
 

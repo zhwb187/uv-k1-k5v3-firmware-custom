@@ -231,6 +231,16 @@ void BACKLIGHT_TurnOn(void)
     }
 }
 
+/* Like BACKLIGHT_TurnOn(), but without the fade: the steps of the fade run
+ * back to back, so the light is at full level when this returns (used by
+ * the overlay apps, where a key press must light the screen at once). */
+void BACKLIGHT_TurnOnNow(void)
+{
+    BACKLIGHT_TurnOn();
+    while (gUpdateBacklight)
+        BACKLIGHT_Update();
+}
+
 void BACKLIGHT_TurnOff()
 {
     BACKLIGHT_SetBrightness(gEeprom.BACKLIGHT_MIN);
@@ -313,7 +323,10 @@ void BACKLIGHT_SetBrightness(uint8_t targetIndex)
         return;
     }
     
-    fadeStep = diff > 0 ? -(-diff >> 4) : diff >> 4;
+    /* No fade, in either direction: the whole difference in one step, taken by
+     * the next BACKLIGHT_Update() (every 10 ms), so a turn-on or the BLTime
+     * timeout reaches its level at once. */
+    fadeStep = diff;
 
     gUpdateBacklight = true;
 }

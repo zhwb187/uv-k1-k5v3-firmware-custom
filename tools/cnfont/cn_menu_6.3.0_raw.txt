@@ -1,0 +1,250 @@
+== item-name table, 8-byte records [id][name 6B + NUL]
+01cc50 id=0b  音频扩         0bd2f4c6b5c0a900
+01cc58 id=20  解  调        20bde22020b5f700
+01cc60 id=30  发射锁         30b7a2c9e4cbf800
+01cc68 id=0c  存到表         0cb4e6b5bdb1ed00
+01cc70 id=1b  存信道         1bb4e6d0c5b5c000
+01cc78 id=0d  删信道         0dc9bed0c5b5c000
+01cc80 id=0e  信道名         0ed0c5b5c0c3fb00
+01cc88 id=0f  列表扫         0fc1d0b1edc9a800
+01cc90 id=22  优先扫         22d3c5cfc8c9a800
+01cc98 id=23  优先一         23d3c5cfc8d2bb00
+01cca0 id=24  优先二         24d3c5cfc8b6fe00
+01cca8 id=25  恢复扫         25bbd6b8b4c9a800
+01ccb0 id=19  侧一短         19b2e0d2bbb6cc00
+01ccb8 id=47  侧一长         47b2e0d2bbb3a400
+01ccc0 id=48  侧二短         48b2e0b6feb6cc00
+01ccc8 id=49  侧二长         49b2e0b6feb3a400
+01ccd0 id=4a  菜单长         4ab2cbb5a5b3a400
+01ccd8 id=4b  自动锁         4bd7d4b6afcbf800
+01cce0 id=1a  发射时         1ab7a2c9e4cab100
+01cce8 id=09  省  电        09caa12020b5e700
+01ccf0 id=11  电  量        11b5e72020c1bf00
+01ccf8 id=2f  麦灵敏         2fc2f3c1e9c3f400
+01cd00 id=1e  音波条         1ed2f4b2a8ccf500
+01cd08 id=1f  信  道        1fd0c52020b5c000
+01cd10 id=10  首  屏        10cad72020c6c100
+01cd18 id=2c  背  光        2cb1b32020b9e200
+01cd20 id=13  背光低         13b1b3b9e2b5cd00
+01cd28 id=15  背光高         15b1b3b9e2b8df00
+01cd30 id=16  收发亮         16cad5b7a2c1c100
+01cd38 id=14  按键音         14b0b4bcfcd2f400
+01cd40 id=18  结束音         18bde1caf8d2f400
+01cd48 id=2d  消尾噪         2dcffbceb2d4eb00
+01cd50 id=1c  中继消         1cd6d0bccccffb00
+01cd58 id=1d  一键呼         1dd2bbbcfcbaf400
+01cd60 id=21  前置码         21c7b0d6c3c2eb00
+01cd68 id=26  后置码         26baf3d6c3c2eb00
+01cd70 id=27  码发射         27c2ebb7a2c9e400
+01cd78 id=28  码侧听         28c2ebb2e0ccfd00
+01cd80 id=29  码延时         29c2ebd1d3cab100
+01cd88 id=2a  码接收         2ac2ebbdd3cad500
+01cd90 id=2b  声  控        2bc9f92020bfd800
+01cd98 id=12  系  统        12cfb52020cdb300
+01cda0 id=2e  双  频        2ecbab2020c6b500
+01cda8 id=17  静  噪        17beb22020d4eb00
+01cdb0 id=00  自定义         00d7d4b6a8d2e500
+01cdb8 id=35  发射键         35b7a2c9e4bcfc00
+01cdc0 id=36  限时警         36cfdecab1beaf00
+01cdc8 id=37  静默警         37beb2c4acbeaf00
+01cdd0 id=38  对比度         38b6d4b1c8b6c800
+01cdd8 id=39  屏反色         39c6c1b7b4c9ab00
+01cde0 id=3a  锁键域         3acbf8bcfcd3f200
+01cde8 id=3b  信号表         3bd0c5bac5b1ed00
+01cdf0 id=3c  界  面        3cbde72020c3e600
+01cdf8 id=3d  音  效        3dd2f42020d0a700
+01ce00 id=45  计时器         45bcc6cab1c6f700
+01ce08 id=3e  休  眠        3ed0dd2020c3df00
+01ce10 id=34  超窄带         34b3acd5adb4f800
+01ce18 id=40  音量增         40d2f4c1bfd4f600
+01ce20 id=41  应急键         41d3a6bcb1bcfc00
+01ce28 id=42  扫  描        42c9a82020c3e800
+01ce30 id=3f  屏  保        3fc6c12020b1a300
+01ce38 id=4d  配  置        4dc5e42020d6c300
+01ce40 id=44  锁  频        44cbf82020c6b500
+01ce48 id=32  三百兆         32c8fdb0d9d5d700
+01ce50 id=33  校电压         33d0a3b5e7d1b900
+01ce58 id=46  电池型         46b5e7b3d8d0cd00
+01ce60 id=4c  翻页键         4cb7add2b3bcfc00
+01ce68 id=43  恢  复        43bbd62020b8b400
+
+== NUL-separated strings 0x1AF00..0x1B520
+01af00 /00
+01af04 SURE?
+01af0a WAIT!
+01af10 %02u/%02u
+01af1a 个项目
+01af21 %02u (%.3s)
+01af2d ON
+01af30 +%u.%udB
+01af39 %d.%02ukHz
+01af44 %s·%sW
+01af4b %3d.%05u
+01af54 %.3s.%.3s  
+01af60 MHz
+01af64 STOP
+01af69 载波·%02ds:%03dms
+01af7b 超时·%02dm:%02ds
+01af8c MIX
+01af90 %.8s·%.8s
+01af9a %d*10ms
+01afa2 F4HWN
+01afa8 %s·%s
+01afae SLOT ?
+01afb5 CFG M
+01afbb BUILD
+01afc1 %u.%02uV %u%%
+01afcf MEMORY
+01afd6 FLASH %u.%u%%
+01afe4 SRAM  %u.%u%%
+01aff2 阅读·说明书
+01affe %u.%02uV·%u
+01b00a %dh:%02dm
+01b014 按方案锁频·详见菜单73
+01b02a AM
+01b02d FM
+01b030 SCAN
+01b035 %0*u/%02u
+01b03f %0*u/--
+01b047 SELECTED
+01b050 Channels
+01b059 Scan
+01b05e Keys
+01b063 Power
+01b069 Display
+01b071 Timers
+01b078 Audio
+01b07e Radio
+01b084 DTMF
+01b089 Service
+01b091 All
+01b095 信道设置
+01b09e 扫描设置
+01b0a7 按键设置
+01b0b0 功耗设置
+01b0b9 显示设置
+01b0c2 计时设置
+01b0cb 音频设置
+01b0d4 射频设置
+01b0dd 双音多频
+01b0e6 高级设置
+01b0ef 全部设置
+01b0f8 无
+01b0fb 手电筒
+01b102 调功率
+01b109 监听
+01b10e 扫描
+01b113 声控发射
+01b11c 收音机
+01b123 1750Hz
+01b12a 键盘锁
+01b131 通道切换
+01b13a 频道切换
+01b143 解调模式
+01b14c 守候模式
+01b155 单通道
+01b15c 发射键方式
+01b167 宽窄带
+01b16e 静音
+01b173 音频配置
+01b17c 射频日志
+01b185 空中拷频
+01b18e 一键高功率
+01b199 频差开关
+01b1a2 猎狐
+01b1a7 信标
+01b1ac 呼叫音
+01b1b3 菜单键
+01b1ba 上键
+01b1bf 下键
+01b1c4 退出键
+01b1cb 星号键
+01b1d2 超窄
+01b1d7 SHARP尖锐
+01b1e1 STOCK原味
+01b1eb OPEN开放
+01b1f4 FLAT平坦
+01b1fd CLEAN干净
+01b207 MID中等
+01b20f BOOST增强
+01b219 MAX最大
+01b221 SHARP
+01b227 STOCK
+01b22d OPEN
+01b232 FLAT
+01b237 CLEAN
+01b23d MID
+01b241 BOOST
+01b247 MAX
+01b24b 正常
+01b250 快速
+01b255 微小
+01b25a 经典
+01b25f 键盘
+01b264 键盘+侧边
+01b26e 键盘+发射
+01b278 键盘·侧边键·发射
+01b289 声音
+01b28e 视觉
+01b293 全部
+01b298 点动
+01b29d 保持
+01b2a2 < 20m
+01b2a8 125m
+01b2ad 250m
+01b2b2 500m
+01b2b7 左右方向键·UV-K1
+01b2c8 上下方向键·UV-K5(8)
+01b2dc 1600mAh K5
+01b2e7 2200mAh K5
+01b2f2 3500mAh K5
+01b2fd 1400mAh K1
+01b308 2500mAh K1
+01b313 电压
+01b318 百分比
+01b31f 发送
+01b324 发送/接收
+01b32e 默认扩展·137-174·400-470
+01b347 美规业余段·144-148·420-450
+01b362 加规业余段·144-148·430-450
+01b37d 欧规业余段·144-146·430-440
+01b398 英规业余段·144-148·430-440
+01b3b3 137-174·400-430
+01b3c3 137-174·400-438
+01b3d3 欧洲公众·免执照·PMR 446
+01b3eb 美公众频段·GMRS·FRS MURS
+01b404 全禁用
+01b40b 全解锁
+01b412 频道
+01b417 尾音
+01b41c 蛙鸣信令
+01b425 标志图片
+01b42e 标志图片+
+01b438 矩阵屏保
+01b441 信息
+01b446 上线编码
+01b44f 上下线编码
+01b45a 阿波罗·昆达双音
+01b46a 频道频率
+01b473 频道编号
+01b47c 频道名称
+01b485 名称加频率
+01b490 双收响应
+01b499 跨频段
+01b4a0 双收主发
+01b4a9 全收响应
+01b4b2 主发全收
+01b4bb 开
+01b4be 宽带W
+01b4c4 窄带N
+01b4ca 用户设置·采用55号·菜单设置
+01b4e5 低一
+01b4ea 低二
+01b4ef 低三
+01b4f4 低四
+01b4f9 低五
+01b4fe 中
+01b501 高
+01b504 Save?
+01b50a Scan Failed
+01b516 Freq:---.-----

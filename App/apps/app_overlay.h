@@ -127,6 +127,8 @@
 /* Serial ports (serial_read / serial_write / serial_ctl, API level 3): the
  * USB-C port; serial_ctl tells which ports this firmware has (APP_SERIAL_OK). */
 #define APP_CAP_SERIAL        0x00000040u
+/* Input method (ime_begin / ime_key / ime_panel / ime_badge, API level 5): the Chinese build. */
+#define APP_CAP_TEXTINPUT     0x00000080u
 
 /* Aligned RAM objects; app_overlay.c pins every serialized field offset. */
 typedef struct {
@@ -196,6 +198,9 @@ bool    APP_WaitKeyRelease(void);
 
 /* Launch the first installed app advertising this shortcut bit. */
 uint8_t APP_LaunchOverlayShortcut(uint8_t shortcut);
+
+/* Slot of the first valid app with this name (header name), 0xFF if none. */
+uint8_t APP_FindOverlayByName(const char *name);
 
 /* Cached availability of apps exposed as resident quick actions. */
 bool    APP_OverlayShortcutInstalled(uint8_t shortcut);  /* an app holds this shortcut ID */

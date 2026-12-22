@@ -22,6 +22,15 @@
 
 #define UI_TEXT_SIZE 17u
 
+/* UI_STR(english, chinese): a hard-coded string. The Chinese build uses the generated ZH_*
+ * macros (ui_text_zh.h, tools/cnfont/gen_menu_zh.py); the English build is unchanged. */
+#ifdef ENABLE_FEAT_F4HWN_CN
+    #include "ui/ui_text_zh.h"
+    #define UI_STR(en, zh) zh
+#else
+    #define UI_STR(en, zh) en
+#endif
+
 typedef enum {
     UI_TEXT_VFO_NORMAL = 0,
     UI_TEXT_VFO_BUSY,

@@ -1866,6 +1866,9 @@ void CheckKeys(void)
 void APP_TimeSlice10ms(void)
 {
     gNextTimeslice = false;
+#ifdef ENABLE_FEAT_F4HWN_CN
+    MENU_NameEditTick();      // the input method times out a multi-tapped character by itself
+#endif
 
     SETTINGS_SaveVfoIndicesFlush();
 

@@ -322,6 +322,16 @@ if(ENABLE_FEAT_F4HWN_SET_FNT AND NOT ENABLE_FEAT_F4HWN_FW_ASSETS)
     message(FATAL_ERROR "ENABLE_FEAT_F4HWN_SET_FNT requires ENABLE_FEAT_F4HWN_FW_ASSETS.")
 endif()
 
+# Chinese font and pinyin data in the external flash (see App/cn_font.h).
+enable_feature(ENABLE_FEAT_F4HWN_CN
+    cn_font.c
+    ime_cn.c
+    ime_cn_ui.c
+)
+if(ENABLE_FEAT_F4HWN_CN AND NOT ENABLE_FEAT_F4HWN_FW_ASSETS)
+    message(FATAL_ERROR "ENABLE_FEAT_F4HWN_CN requires ENABLE_FEAT_F4HWN_FW_ASSETS.")
+endif()
+
 enable_feature(ENABLE_FEAT_F4HWN_QRCODE)
 enable_feature(ENABLE_FEAT_F4HWN_LOGO)
 enable_feature(ENABLE_FEAT_F4HWN_LOGO_SAV)

@@ -55,6 +55,10 @@
 #endif
 #include "ui/inputbox.h"
 #include "ui/menu.h"
+#ifdef ENABLE_FEAT_F4HWN_CN
+#include "ime_cn.h"
+#endif
+
 #include "ui/ui.h"
 
 
@@ -461,6 +465,8 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
         case MENU_F2SHRT:
         case MENU_F2LONG:
         case MENU_MLONG:
+        case MENU_ESHRT:
+        case MENU_ELONG:
             //*pMin = 0;
             *pMax = SIDEFUNCTION_COUNT - 1;
             break;
@@ -936,13 +942,17 @@ void MENU_AcceptSetting(void)
         case MENU_F2SHRT:
         case MENU_F2LONG:
         case MENU_MLONG:
+        case MENU_ESHRT:
+        case MENU_ELONG:
             {
                 uint8_t * fun[]= {
                     &gEeprom.KEY_1_SHORT_PRESS_ACTION,
                     &gEeprom.KEY_1_LONG_PRESS_ACTION,
                     &gEeprom.KEY_2_SHORT_PRESS_ACTION,
                     &gEeprom.KEY_2_LONG_PRESS_ACTION,
-                    &gEeprom.KEY_M_LONG_PRESS_ACTION};
+                    &gEeprom.KEY_M_LONG_PRESS_ACTION,
+                    &gEeprom.KEY_EXIT_SHORT_PRESS_ACTION,
+                    &gEeprom.KEY_EXIT_LONG_PRESS_ACTION};
                 *fun[UI_MENU_GetCurrentMenuId()-MENU_F1SHRT] = gSubMenuSelection;
             }
             break;
@@ -1311,13 +1321,17 @@ void MENU_ShowCurrentSetting(void)
         case MENU_F2SHRT:
         case MENU_F2LONG:
         case MENU_MLONG:
+        case MENU_ESHRT:
+        case MENU_ELONG:
         {
             uint8_t * fun[]= {
                 &gEeprom.KEY_1_SHORT_PRESS_ACTION,
                 &gEeprom.KEY_1_LONG_PRESS_ACTION,
                 &gEeprom.KEY_2_SHORT_PRESS_ACTION,
                 &gEeprom.KEY_2_LONG_PRESS_ACTION,
-                &gEeprom.KEY_M_LONG_PRESS_ACTION};
+                &gEeprom.KEY_M_LONG_PRESS_ACTION,
+                &gEeprom.KEY_EXIT_SHORT_PRESS_ACTION,
+                &gEeprom.KEY_EXIT_LONG_PRESS_ACTION};
             uint8_t id = *fun[UI_MENU_GetCurrentMenuId()-MENU_F1SHRT];
 
             gSubMenuSelection = id < ACTION_OPT_LEN ? id : ACTION_OPT_NONE;
@@ -1397,6 +1411,26 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
     int32_t  Max;
     uint16_t Value = 0;
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+    if (!gScanMixEditorActive && UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME && edit_index >= 0)
+    {   // channel name: like the apps, a short press acts on release, a long press once it is held
+        const bool shortEv = !bKeyPressed && !bKeyHeld;
+        const bool longEv  = bKeyPressed && bKeyHeld;
+
+        if (edit_index < 10 && (shortEv || longEv))
+        {
+            gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
+
+            uint8_t cursor = (uint8_t)edit_index;
+            const uint8_t ev = IME_Key(Key, longEv, edit, 10, &cursor);
+            edit_index = cursor;
+            if (ev)
+                gRequestDisplayScreen = DISPLAY_MENU;
+        }
+        return;
+    }
+#endif
+
     if (!bKeyPressed)
         return;
 
@@ -1431,6 +1465,9 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
         if (bKeyHeld)
         {
+#ifdef ENABLE_FEAT_F4HWN_CN
+            IME_NameBreakPair(edit, edit_index);
+#endif
             edit[edit_index] = '0' + key_idx;
             edit_last_key = 255;
             
@@ -1446,17 +1483,28 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         else
         {
             edit_char_index++;
+#ifdef ENABLE_FEAT_F4HWN_CN
+            if (edit_char_index >= IME_EnCount(char_map[key_idx]))
+#else
             if (char_map[key_idx][edit_char_index] == '\0')
+#endif
             {
                 edit_char_index = 0;
             }
         }
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+        char c = IME_EnChar(char_map[key_idx], edit_char_index);   // upper, lower, digit
+#else
         char c = char_map[key_idx][edit_char_index];
+#endif
         if (edit_is_uppercase && c >= 'a' && c <= 'z')
         {
             c -= 32;
         }
+#ifdef ENABLE_FEAT_F4HWN_CN
+        IME_NameBreakPair(edit, edit_index);
+#endif
         edit[edit_index] = c;
 
         gRequestDisplayScreen = DISPLAY_MENU;
@@ -1677,12 +1725,27 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
             if (bKeyHeld)
                 return; // release after a long press, keep editing
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+            if (IME_PyExit())
+            {   // leave the character choice / drop the typed pinyin
+                gRequestDisplayScreen = DISPLAY_MENU;
+                return;
+            }
+#endif
+
+#ifdef ENABLE_FEAT_F4HWN_CN
+            goto Skip;          // EXIT only leaves the editing (the input method's own keys moved the cursor)
+#endif
             if (edit_index == 0)
                 goto Skip;
 
             if (edit_index > 0)
             {   // step back one character while editing the channel name
                 edit_index--;
+#ifdef ENABLE_FEAT_F4HWN_CN
+                IME_AlignCursor(edit, &edit_index);   // a Chinese character is two bytes
+                IME_Settle();
+#endif
                 edit_last_key = 255;
                 gAskForConfirmation = 0;
                 gRequestDisplayScreen = DISPLAY_MENU;
@@ -1891,6 +1954,18 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
             edit_last_key = 255;
             edit_char_index = 0;
             edit_is_uppercase = false;
+#ifdef ENABLE_FEAT_F4HWN_CN
+            IME_Begin(IME_LAYOUT_FULL);
+            {   // start at the end of the existing name (after the last non-blank character)
+                int end = 10;
+                while (end > 0 && (edit[end - 1] == ' ' || edit[end - 1] == '\0'))
+                    end--;
+                if (end > 9)
+                    end = 9;                         // a full name: the last character
+                edit_index = end;
+                IME_AlignCursor(edit, &edit_index);  // never in the middle of a Chinese character
+            }
+#endif
 
             // make a copy so we can test for change when exiting the menu item
             memcpy(edit_original, edit, sizeof(edit_original));
@@ -1902,12 +1977,27 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
         {   // editing the channel name characters
             edit_last_key = 255;
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+            IME_Settle();
+            if (bKeyHeld && IME_InPick())
+                return;         // a long press must not finish the name while choosing
+            if (!bKeyHeld && IME_PyMenu())
+            {   // choose a character of the selected pinyin
+                gRequestDisplayScreen = DISPLAY_MENU;
+                return;
+            }
+#endif
+
+#ifdef ENABLE_FEAT_F4HWN_CN
+            edit_index = 10;    // MENU (short or long) confirms the name, like in the apps
+#else
             if (bKeyHeld) {
                 edit_index = 10;
             }
             else if (++edit_index < 10) {
                 return;
             }
+#endif
 
             // exit
             gFlagAcceptSetting  = false;
@@ -2033,6 +2123,23 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
     gInputBoxIndex = 0;
 }
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+/* Called every 10 ms: polls the input method, which times out a multi-tapped
+ * character by itself and then moves the cursor on. */
+void MENU_NameEditTick(void)
+{
+    if (!MENU_IsEditingName())
+        return;
+
+    uint8_t cursor = (uint8_t)edit_index;
+    if (IME_Key(KEY_INVALID, false, edit, 10, &cursor) & IME_EV_CHANGED)
+    {
+        edit_index = cursor;
+        gUpdateDisplay = true;      // redraw now: a request is only handled after the next key press
+    }
+}
+#endif
+
 static void MENU_Key_STAR(const bool bKeyPressed, const bool bKeyHeld)
 {
     if (!bKeyPressed)
@@ -2043,9 +2150,17 @@ static void MENU_Key_STAR(const bool bKeyPressed, const bool bKeyHeld)
     if (UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME && edit_index >= 0)
     {   // currently editing the channel name
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+        if (bKeyHeld)
+            return;         // no long-press action: one delete per press
+#endif
         if (edit_index < 10)
         {
+#ifdef ENABLE_FEAT_F4HWN_CN
+            IME_Delete(edit, &edit_index);
+#else
             edit[edit_index] = !bKeyHeld ? '-' : '*';
+#endif
             edit_last_key = 255;
 
             gRequestDisplayScreen = DISPLAY_MENU;
@@ -2125,6 +2240,22 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
     }
 #endif
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+    if (UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME && gIsInSubMenu && edit_index >= 0)
+    {   // the input method moves the cursor (UP: previous character, DOWN: next), as in the apps
+        if (edit_index < 10 && Direction != 0)
+        {
+            uint8_t cursor = (uint8_t)edit_index;
+            if (IME_Key(Direction > 0 ? KEY_UP : KEY_DOWN, false, edit, 10, &cursor))
+            {
+                edit_index = cursor;
+                gRequestDisplayScreen = DISPLAY_MENU;
+            }
+        }
+        return;
+    }
+#endif
+
     if (!gEeprom.SET_NAV && gIsInSubMenu) {
         Direction = -Direction;
     }
@@ -2133,6 +2264,16 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
     {   // change the character
         if (edit_index < 10 && Direction != 0)
         {
+#ifdef ENABLE_FEAT_F4HWN_CN
+            if (IME_Mode() == IME_MODE_PY)
+            {   // move along the pinyin / turn the page
+                IME_PyUpDown(Direction > 0 ? 1 : -1);
+                gRequestDisplayScreen = DISPLAY_MENU;
+                return;
+            }
+            IME_NameBreakPair(edit, edit_index);
+            IME_Settle();
+#endif
             const char   unwanted[] = "$%&!\"':;?^`|{}_";
             char         c          = edit[edit_index] + Direction;
             unsigned int i          = 0;
@@ -2282,17 +2423,30 @@ void MENU_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         case KEY_F:
             if (UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME && edit_index >= 0)
             {   // currently editing the channel name
+#ifdef ENABLE_FEAT_F4HWN_CN
+                if (bKeyPressed != bKeyHeld)    // short press: on release, long press: when held (as in the apps)
+                    break;
+#else
                 if (!bKeyPressed)
                     break;
+#endif
 
                 gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
 
                 if (edit_index < 10)
                 {
+#ifdef ENABLE_FEAT_F4HWN_CN
+                    {
+                        uint8_t cursor = (uint8_t)edit_index;
+                        IME_Key(KEY_F, bKeyHeld, edit, 10, &cursor);   // long: '#' inserted; short: EN <-> PY
+                        edit_index = cursor;
+                    }
+#else
                     if (bKeyHeld)
                         edit[edit_index] = '#';
 
                     edit_is_uppercase = !edit_is_uppercase;
+#endif
                     edit_last_key = 255;
 
                     gRequestDisplayScreen = DISPLAY_MENU;

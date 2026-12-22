@@ -118,6 +118,8 @@ void BOOT_ProcessMode(BOOT_Mode_t Mode)
             gEeprom.KEY_2_SHORT_PRESS_ACTION = ACTION_OPT_NONE;
             gEeprom.KEY_2_LONG_PRESS_ACTION  = ACTION_OPT_NONE;
             gEeprom.KEY_M_LONG_PRESS_ACTION  = ACTION_OPT_NONE;
+            gEeprom.KEY_EXIT_SHORT_PRESS_ACTION = ACTION_OPT_NONE;
+            gEeprom.KEY_EXIT_LONG_PRESS_ACTION  = ACTION_OPT_NONE;
 
             RADIO_InitInfo(gRxVfo, FREQ_CHANNEL_LAST - 1, DEFAULT_FREQ); // LPD
 

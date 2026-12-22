@@ -296,6 +296,15 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     gEeprom.KEY_1_LONG_PRESS_ACTION      = (Data[2] < ACTION_OPT_LEN) ? Data[2] : ACTION_OPT_NONE;
     gEeprom.KEY_2_SHORT_PRESS_ACTION     = (Data[3] < ACTION_OPT_LEN) ? Data[3] : ACTION_OPT_SCAN;
     gEeprom.KEY_2_LONG_PRESS_ACTION      = (Data[4] < ACTION_OPT_LEN) ? Data[4] : ACTION_OPT_NONE;
+    {   // 0x00A178..0x00A1CF: EXIT key actions and the five parameters of the "open app" actions
+        uint8_t ext[88];
+        PY25Q16_ReadBuffer(0x00A178, ext, sizeof(ext));
+        gEeprom.KEY_EXIT_SHORT_PRESS_ACTION = (ext[0] < ACTION_OPT_LEN) ? ext[0] : ACTION_OPT_A_B;
+        gEeprom.KEY_EXIT_LONG_PRESS_ACTION  = (ext[1] < ACTION_OPT_LEN) ? ext[1] : ACTION_OPT_NONE;
+        for (uint8_t i = 0; i < 80; i++)
+            gEeprom.APP_LAUNCH_PARAM[i / 16][i % 16] =
+                (ext[8 + i] >= 0x20 && ext[8 + i] < 0x7F) ? (char)ext[8 + i] : '\0';
+    }
     gEeprom.SCAN_RESUME_MODE             = (Data[5] < 105)            ? Data[5] : 14;
     gEeprom.AUTO_KEYPAD_LOCK             = (Data[6] < 41)             ? Data[6] : 0;
 #ifdef ENABLE_FEAT_F4HWN
@@ -823,7 +832,12 @@ void SETTINGS_FetchChannelName(char *s, const uint16_t channel)
 
     int i;
     for (i = 0; i < 10; i++)
+#ifdef ENABLE_FEAT_F4HWN_CN
+        // printable ASCII or a GB2312 byte (0xA1..0xFE); 0xFF is erased flash
+        if ((uint8_t)s[i] < 32 || (uint8_t)s[i] == 127 || ((uint8_t)s[i] > 127 && (uint8_t)s[i] < 0xA1) || (uint8_t)s[i] == 0xFF)
+#else
         if (s[i] < 32 || s[i] > 127)
+#endif
             break;                // invalid char
 
     s[i--] = 0;                   // null term
@@ -1135,6 +1149,18 @@ void SETTINGS_SaveSettings(void)
 #endif
 
     PY25Q16_WriteBuffer(0x00A0A8, SecBuf, 0x50, false);
+
+    {   // 0x00A178..0x00A1CF
+        uint8_t ext[88];
+        memset(ext, 0xFF, sizeof(ext));
+        ext[0] = gEeprom.KEY_EXIT_SHORT_PRESS_ACTION;
+        ext[1] = gEeprom.KEY_EXIT_LONG_PRESS_ACTION;
+        for (uint8_t i = 0; i < 80; i++) {
+            const char c = gEeprom.APP_LAUNCH_PARAM[i / 16][i % 16];
+            ext[8 + i] = c ? (uint8_t)c : 0xFF;
+        }
+        PY25Q16_WriteBuffer(0x00A178, ext, sizeof(ext), false);
+    }
 
     // -------------------------
     // 0f18 - 0f20

@@ -67,5 +67,6 @@ bool ACTION_PickerProcessKey(KEY_Code_t key, bool isPressed, bool isHeld);
 #endif
 bool ACTION_IsAvailable(uint8_t action);
 void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld);
+void ACTION_ExitKey(bool bKeyHeld);   // EXIT on the main screen: the programmable short / long action
 
 #endif

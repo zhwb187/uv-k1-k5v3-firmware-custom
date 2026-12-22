@@ -30,6 +30,7 @@
 #endif
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
     #include "apps/app_overlay.h"
+    #include "apps/app_menu.h"
 #endif
 #include "app/scanner.h"
 #include "audio.h"
@@ -64,6 +65,14 @@ static void ACTION_Beam(void);
 
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
 static void ACTION_ToneCall(void);
+static void ACTION_AppList(void);
+static void ACTION_Spectrum3D(void);
+static void ACTION_AppOpen(uint8_t index);
+static void ACTION_AppOpen1(void);
+static void ACTION_AppOpen2(void);
+static void ACTION_AppOpen3(void);
+static void ACTION_AppOpen4(void);
+static void ACTION_AppOpen5(void);
 #endif
 
 #if defined(ENABLE_FMRADIO_EMBEDDED)
@@ -135,6 +144,13 @@ void (*const action_opt_table[ACTION_OPT_LEN])(void) = {
 #endif
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
     [ACTION_OPT_TONECALL] = &ACTION_ToneCall,
+    [ACTION_OPT_APP_LIST] = &ACTION_AppList,
+    [ACTION_OPT_APP_SPECTRUM3D] = &ACTION_Spectrum3D,
+    [ACTION_OPT_APP_OPEN_1] = &ACTION_AppOpen1,
+    [ACTION_OPT_APP_OPEN_2] = &ACTION_AppOpen2,
+    [ACTION_OPT_APP_OPEN_3] = &ACTION_AppOpen3,
+    [ACTION_OPT_APP_OPEN_4] = &ACTION_AppOpen4,
+    [ACTION_OPT_APP_OPEN_5] = &ACTION_AppOpen5,
 #endif
 };
 
@@ -146,6 +162,9 @@ static_assert(ACTION_OPT_REMOVE_OFFSET == 21);
 static_assert(ACTION_OPT_FOXHUNT == 22);
 static_assert(ACTION_OPT_BEACON == 23);
 static_assert(ACTION_OPT_TONECALL == 24);
+static_assert(ACTION_OPT_APP_SPECTRUM3D == 25);
+static_assert(ACTION_OPT_APP_LIST == 26);
+static_assert(ACTION_OPT_APP_OPEN_1 == 27 && ACTION_OPT_APP_OPEN_5 == 31);
 
 bool ACTION_IsAvailable(uint8_t action)
 {
@@ -447,6 +466,15 @@ bool ACTION_PickerProcessKey(KEY_Code_t key, bool isPressed, bool isHeld)
 }
 #endif
 
+/* EXIT on the main screen, when it has nothing of its own to cancel. */
+void ACTION_ExitKey(bool bKeyHeld)
+{
+    const uint8_t action = bKeyHeld ? gEeprom.KEY_EXIT_LONG_PRESS_ACTION
+                                    : gEeprom.KEY_EXIT_SHORT_PRESS_ACTION;
+    if (action != ACTION_OPT_NONE)
+        ACTION_Execute(action);
+}
+
 void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 {
     HideFKeyIcon();
@@ -533,6 +561,62 @@ static void ACTION_ToneCall(void)
 {
     ACTION_LaunchApp(APP_SHORTCUT_TONECALL);
 }
+
+/* The overlay-apps list, the same as F + 7. */
+static void ACTION_AppList(void)
+{
+    APP_MenuOpen(0xFFu);
+}
+
+/* Run the overlay app named "Spectrum3D"; double beep when it is not installed. */
+static void ACTION_Spectrum3D(void)
+{
+    const uint8_t slot = APP_FindOverlayByName("Spectrum3D");
+    const uint8_t rc   = slot != 0xFFu ? APP_LaunchOverlay(slot) : APP_ERR_MAGIC;
+    if (rc != APP_OK && rc != APP_CHAIN_ABORTED)
+        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+}
+
+/* OPEN APP 1..5: run the overlay app chosen by parameter `index` (0..4): all digits = the number shown in
+ * the apps list (the first slot is 1), anything else = the app name (not case sensitive, blanks ignored).
+ * Double beep when it cannot run. */
+static void ACTION_AppOpen(uint8_t index)
+{
+    char     param[sizeof(gEeprom.APP_LAUNCH_PARAM[0]) + 1];
+    uint8_t  len = 0;
+    bool     digits = true;
+
+    for (uint8_t i = 0; i < sizeof(gEeprom.APP_LAUNCH_PARAM[0]) && gEeprom.APP_LAUNCH_PARAM[index][i]; i++)
+        param[len++] = gEeprom.APP_LAUNCH_PARAM[index][i];
+    while (len && param[len - 1] == ' ')
+        len--;                                      /* trailing blanks */
+    param[len] = '\0';
+
+    uint8_t slot = 0xFFu;
+    for (uint8_t i = 0; i < len; i++)
+        if (param[i] < '0' || param[i] > '9')
+            digits = false;
+
+    if (len && digits) {
+        uint16_t n = 0;
+        for (uint8_t i = 0; i < len && n < 1000; i++)
+            n = (uint16_t)(n * 10u + (uint8_t)(param[i] - '0'));
+        if (n >= 1u && n <= 0xFFu)
+            slot = (uint8_t)(n - 1u);     /* the list numbers the slots from 1 */
+    } else if (len) {
+        slot = APP_FindOverlayByName(param);
+    }
+
+    const uint8_t rc = slot != 0xFFu ? APP_LaunchOverlay(slot) : APP_ERR_MAGIC;
+    if (rc != APP_OK && rc != APP_CHAIN_ABORTED)
+        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+}
+
+static void ACTION_AppOpen1(void) { ACTION_AppOpen(0); }
+static void ACTION_AppOpen2(void) { ACTION_AppOpen(1); }
+static void ACTION_AppOpen3(void) { ACTION_AppOpen(2); }
+static void ACTION_AppOpen4(void) { ACTION_AppOpen(3); }
+static void ACTION_AppOpen5(void) { ACTION_AppOpen(4); }
 #endif
 
 #if defined(ENABLE_FEAT_F4HWN_FOXHUNT) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)

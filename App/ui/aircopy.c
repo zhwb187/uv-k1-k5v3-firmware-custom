@@ -43,25 +43,28 @@ void UI_DisplayAircopy(void)
     const bool flash = AIRCOPY_IsFlash();
 
     if (gAircopyState == AIRCOPY_READY) {
-        pPrintStr = flash ? "FLASH COPY" : uart ? "CABLE COPY" : "AIR COPY(RDY)";
+        pPrintStr = flash ? UI_STR("FLASH COPY", ZH_AC_FLASH) : uart ? UI_STR("CABLE COPY", ZH_AC_CABLE)
+                                                          : UI_STR("AIR COPY(RDY)", ZH_AC_AIR_RDY);
     } else if (gAircopyState == AIRCOPY_TRANSFER && !receiveComplete) {
         if (gAircopyAll && !flash) {
             // All mode: show the slice being replicated in place of the title.
             const uint8_t m = AIRCOPY_CurrentSliceMap();
             if (m < AIRCOPY_NUM_BANKS)
-                sprintf(String, "MEM %03u-%03u", (m * 128) + 1, (m + 1) * 128);
+                sprintf(String, UI_STR("MEM %03u-%03u", ZH_AC_MEM_FMT), (m * 128) + 1, (m + 1) * 128);
             else
-                strcpy(String, "SETTINGS");
+                strcpy(String, UI_STR("SETTINGS", ZH_AC_SETTINGS));
             pPrintStr = String;
         } else {
-            pPrintStr = flash ? "FLASH COPY" : uart ? "CABLE COPY" : "AIR COPY";
+            pPrintStr = flash ? UI_STR("FLASH COPY", ZH_AC_FLASH) : uart ? UI_STR("CABLE COPY", ZH_AC_CABLE)
+                                                          : UI_STR("AIR COPY", ZH_AC_AIR);
         }
     } else if (gAircopyState == AIRCOPY_COMPLETE || receiveComplete) {
-        pPrintStr = flash && !gAirCopyIsSendMode ? "FLASH REBOOT"
-                  : flash ? "FLASH COPY OK"
-                  : uart ? "CABLE COPY OK" : "AIR COPY OK";
+        pPrintStr = flash && !gAirCopyIsSendMode ? UI_STR("FLASH REBOOT", ZH_AC_FLASH_REBOOT)
+                  : flash ? UI_STR("FLASH COPY OK", ZH_AC_FLASH_OK)
+                  : uart ? UI_STR("CABLE COPY OK", ZH_AC_CABLE_OK) : UI_STR("AIR COPY OK", ZH_AC_AIR_OK);
     } else {
-        pPrintStr = flash ? "FLASH COPY FAIL" : uart ? "CABLE COPY FAIL" : "AIR COPY FAIL";
+        pPrintStr = flash ? UI_STR("FLASH COPY FAIL", ZH_AC_FLASH_FAIL) : uart ? UI_STR("CABLE COPY FAIL", ZH_AC_CABLE_FAIL)
+                                                               : UI_STR("AIR COPY FAIL", ZH_AC_AIR_FAIL);
     }
 
     UI_PrintString(pPrintStr, 2, 127, 0, 8);
@@ -99,13 +102,13 @@ void UI_DisplayAircopy(void)
     if (gAircopyState == AIRCOPY_READY) 
     {
         if (flash) {
-            strcpy(String, "Flash 2M");
+            strcpy(String, UI_STR("Flash 2M", ZH_AC_FLASH2M));
         } else if(gAircopyCurrentMapIndex < AIRCOPY_NUM_BANKS) {
-            sprintf(String, "MEM %03u-%03u", (gAircopyCurrentMapIndex * 128) + 1, (gAircopyCurrentMapIndex + 1) * 128);
+            sprintf(String, UI_STR("MEM %03u-%03u", ZH_AC_MEM_FMT), (gAircopyCurrentMapIndex * 128) + 1, (gAircopyCurrentMapIndex + 1) * 128);
         } else if(gAircopyCurrentMapIndex == AIRCOPY_NUM_BANKS) {
-            strcpy(String, "Settings");
+            strcpy(String, UI_STR("Settings", ZH_AC_SETTINGS));
         } else {
-            strcpy(String, "All (Mem+Set)");
+            strcpy(String, UI_STR("All (Mem+Set)", ZH_AC_ALL));
         }
         UI_PrintString(String, 2, 127, 5, 8);
     } 

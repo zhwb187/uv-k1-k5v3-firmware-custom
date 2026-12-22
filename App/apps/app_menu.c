@@ -210,11 +210,19 @@ static void app_show_error(const app_header_t *header, uint8_t rc)
     UI_StatusClear();
     UI_LoadText(text, sizeof(text), UI_TEXT_APP_ERROR);
     GUI_DisplaySmallestInverse(text, 46, 0, true, true, 82);
+#ifdef ENABLE_FEAT_F4HWN_CN
+    UI_PrintStringSmallNormal(nm, 2, 0, 1);                 /* which app */
+    UI_LoadText(text, sizeof(text), app_err_text(header, rc));
+    UI_PrintString(text, 2, LCD_WIDTH - 1u, 3, 8);          /* action: 16x16 characters */
+    UI_LoadText(text, sizeof(text), UI_TEXT_PRESS_ANY_KEY);
+    UI_PrintString(text, 2, LCD_WIDTH - 1u, 5, 8);
+#else
     UI_PrintStringSmallNormal(nm, 2, 0, 2);                 /* which app */
     UI_LoadText(text, sizeof(text), app_err_text(header, rc));
     UI_PrintStringSmallNormal(text, 2, 0, 4);               /* action */
     UI_LoadText(text, sizeof(text), UI_TEXT_PRESS_ANY_KEY);
     UI_PrintStringSmallNormal(text, 2, 0, 6);
+#endif
     ST7565_BlitStatusLine();
     ST7565_BlitFullScreen();
 
@@ -292,7 +300,14 @@ void APP_MenuOpen(uint8_t run_slot)
     static bool show_version = false;
     uint8_t digit = KEY_INVALID;
     uint32_t digit_tick = 0u;
-    APP_WaitKeyRelease();
+    /* The key that opened the list may still be down (a long press): draw the list first, then wait
+     * for it to be released, so it is not taken as a key of the list. */
+    bool wait_release = true;
+    if (run)
+    {
+        APP_WaitKeyRelease();
+        wait_release = false;
+    }
 
     for (;;)
     {
@@ -337,7 +352,11 @@ void APP_MenuOpen(uint8_t run_slot)
         {
             char text[UI_TEXT_SIZE];
             UI_LoadText(text, sizeof(text), UI_TEXT_NO_APPS);
+#ifdef ENABLE_FEAT_F4HWN_CN
+            UI_PrintString(text, 0, LCD_WIDTH - 1u, 3, 8);
+#else
             UI_PrintStringSmallNormal(text, 0, LCD_WIDTH - 1u, 3);
+#endif
         }
         else
         {
@@ -391,6 +410,11 @@ void APP_MenuOpen(uint8_t run_slot)
         K5VIEWER_Update(false);
 #endif
 
+        if (wait_release)
+        {
+            wait_release = false;
+            APP_WaitKeyRelease();
+        }
         key = app_get_key(&key_tick);
 run_app:
         run = false;

@@ -162,13 +162,26 @@ static void mb_invert_name(uint8_t line)
     gFrameBuffer[line][MB_NAME_BOX_END] ^= 0x7Fu;
 }
 
+/* The "press any key" prompt: 16x16 characters on the last two pages (Chinese build). */
+static void mb_print_prompt(const char *prompt)
+{
+#ifdef ENABLE_FEAT_F4HWN_CN
+    if ((uint8_t)prompt[0] >= 0xA1u)                 /* Chinese text; English lines stay small */
+    {
+        UI_PrintString(prompt, 2, 126, 5, 8);
+        return;
+    }
+#endif
+    UI_PrintStringSmallNormal(prompt, 2, 126, 6);
+}
+
 static void mb_show_message(const char *line1, const char *line2, const char *line3)
 {
     UI_DisplayClear();
     mb_status_bar();
     if (line1) UI_PrintStringSmallNormal(line1, 2, 126, 2);
     if (line2) UI_PrintStringSmallNormal(line2, 2, 126, 4);
-    if (line3) UI_PrintStringSmallNormal(line3, 2, 126, 6);
+    if (line3) mb_print_prompt(line3);
     ST7565_BlitStatusLine();
     ST7565_BlitFullScreen();
 #ifdef ENABLE_FEAT_F4HWN_K5VIEWER
@@ -226,7 +239,7 @@ void UI_MultibootShowConfigError(uint8_t err)
     UI_PrintStringSmallNormal("CFG ERROR", 2, 126, 2);
     UI_PrintStringSmallNormal(mb_error_text(err), 2, 126, 4);
     UI_LoadText(prompt, sizeof(prompt), UI_TEXT_PRESS_ANY_KEY);
-    UI_PrintStringSmallNormal(prompt, 2, 126, 6);
+    mb_print_prompt(prompt);
     ST7565_BlitStatusLine();
     ST7565_BlitFullScreen();
 #ifdef ENABLE_FEAT_F4HWN_K5VIEWER

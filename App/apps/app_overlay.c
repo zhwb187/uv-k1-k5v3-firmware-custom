@@ -32,6 +32,10 @@
 #include "driver/gpio.h"
 #include "driver/keyboard.h"
 #include "driver/mb_flash.h"
+#ifdef ENABLE_FEAT_F4HWN_CN
+#include "cn_font.h"
+#include "ime_cn.h"
+#endif
 #include "driver/py25q16.h"
 #include "driver/st7565.h"
 #include "driver/system.h"
@@ -94,10 +98,19 @@ _Static_assert(APP_SLOT_BASE(APP_SLOT_COUNT) <= 0x001DE000u,
                "overlay app slots overlap the Sonic 4K reserve");
 #ifdef ENABLE_FEAT_F4HWN_FW_ASSETS
 /* The app region may grow up to 100 slots; the firmware asset zones follow. */
+#ifdef ENABLE_FEAT_F4HWN_CN
+/* The Chinese fonts take the top of the reserve (cn_font.h): slots 0..72. */
+#define APP_SLOT_CEILING 73u
+_Static_assert(APP_SLOT_COUNT <= APP_SLOT_CEILING &&
+               APP_SLOT_BASE(APP_SLOT_CEILING) <= CN_FONT_BASE &&
+               CN_FONT_END == MB_ASSET_REGION_BASE,
+               "overlay app slots overlap the Chinese fonts");
+#else
 #define APP_SLOT_CEILING 100u
 _Static_assert(APP_SLOT_COUNT <= APP_SLOT_CEILING &&
                APP_SLOT_BASE(APP_SLOT_CEILING) <= MB_ASSET_REGION_BASE,
                "overlay app slots overlap the firmware assets");
+#endif
 #endif
 
 enum {
@@ -113,6 +126,9 @@ enum {
 #endif
 #ifdef APP_SERIAL
                        | APP_CAP_SERIAL
+#endif
+#ifdef ENABLE_FEAT_F4HWN_CN
+                       | APP_CAP_TEXTINPUT
 #endif
 };
 
@@ -179,7 +195,7 @@ bool gAppVfoExit;
 static void app_backlight_on(void)
 {
     APP_ModalScreenSaverExit();
-    BACKLIGHT_TurnOn();
+    BACKLIGHT_TurnOnNow();
 }
 
 static void app_backlight_update(void)
@@ -208,7 +224,7 @@ static uint8_t app_get_key(void)
 
     if (!APP_IsScreenSaverDisplayed()) {
         if (key != KEY_INVALID)
-            BACKLIGHT_TurnOn();   /* re-arm BLTime on activity, mirrors ProcessKey():
+            BACKLIGHT_TurnOnNow();   /* re-arm BLTime on activity, mirrors ProcessKey():
                                      overlay apps bypass the resident key handler, so
                                      the saver would otherwise fire mid-use. */
         return (uint8_t)key;
@@ -380,6 +396,40 @@ extern uint8_t _eflash_used;
 extern uint8_t _ebss;
 #endif
 static void    app_led(bool on)        { BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, on); }
+
+/* API level 5: green and / or red indicator. */
+static void app_led_set(uint8_t color, bool on)
+{
+    if (color & APP_LED_GREEN)
+        BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, on);
+    if (color & APP_LED_RED)
+        BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, on);
+}
+
+/* API level 5: the input method (see app_api.h). Without it the calls do nothing. */
+#ifdef ENABLE_FEAT_F4HWN_CN
+static void app_ime_begin(uint8_t layout, uint8_t mode)
+{
+    IME_Begin(layout == APP_IME_LAYOUT_COMPACT ? IME_LAYOUT_COMPACT : IME_LAYOUT_FULL);
+    if (mode == APP_IME_PY)
+        IME_SetMode(IME_MODE_PY);
+}
+static uint8_t app_ime_key(uint8_t key, bool held, char *buf, uint8_t cap, uint8_t *cursor)
+{
+    return IME_Key(key, held, buf, cap, cursor);
+}
+static void app_ime_panel(uint8_t page)           { IME_DrawPanel(page); }
+static void app_ime_badge(uint8_t x, uint8_t y)   { IME_DrawBadge(x, y); }
+#else
+static void    app_ime_begin(uint8_t layout, uint8_t mode) { (void)layout; (void)mode; }
+static uint8_t app_ime_key(uint8_t key, bool held, char *buf, uint8_t cap, uint8_t *cursor)
+{
+    (void)key; (void)held; (void)buf; (void)cap; (void)cursor;
+    return 0;
+}
+static void app_ime_panel(uint8_t page)           { (void)page; }
+static void app_ime_badge(uint8_t x, uint8_t y)   { (void)x; (void)y; }
+#endif
 
 static void app_play_tone(uint16_t tone, uint16_t ms)
 {
@@ -1372,6 +1422,46 @@ bool APP_OverlayShortcutInstalled(uint8_t shortcut)
     return app_shortcut_slot(shortcut) != 0xFFu;
 }
 
+static char app_lower(char c)
+{
+    return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c;
+}
+
+/* header name == name: not case sensitive, blanks ignored ("APRS TX" = "aprstx") */
+static bool app_name_equal(const char *a, const char *b)
+{
+    uint8_t i = 0, j = 0;
+
+    for (;;) {
+        while (i < APP_NAME_LEN && a[i] == ' ')
+            i++;
+        while (b[j] == ' ')
+            j++;
+        const char ca = (i < APP_NAME_LEN) ? a[i] : '\0';
+        const char cb = b[j];
+        if (app_lower(ca) != app_lower(cb))
+            return false;
+        if (ca == '\0')
+            return true;
+        i++;
+        j++;
+    }
+}
+
+/* Slot of the first valid app with this name, 0xFF if none. */
+uint8_t APP_FindOverlayByName(const char *name)
+{
+    const uint32_t overlay_vma = (uint32_t)PY25Q16_OverlayBuffer();
+
+    for (uint8_t slot = 0; slot < APP_SLOT_COUNT; slot++) {
+        app_header_t h;
+        if (app_read_validated_header(slot, &h) == APP_OK && h.link_vma == overlay_vma &&
+            app_name_equal(h.name, name))
+            return slot;
+    }
+    return 0xFFu;
+}
+
 uint8_t APP_LaunchOverlayShortcut(uint8_t shortcut)
 {
     const uint8_t slot = app_shortcut_slot(shortcut);
@@ -1536,6 +1626,11 @@ static const app_api_t app_api = {
     .mr                  = app_mr,
     .tx_power            = app_tx_power,
     .gps_position        = app_gps_position,
+    .led_set             = app_led_set,
+    .ime_begin           = app_ime_begin,
+    .ime_key             = app_ime_key,
+    .ime_panel           = app_ime_panel,
+    .ime_badge           = app_ime_badge,
 };
 
 /* Hand-off guards: a chain of apps that hand off to each other for ever (a
@@ -1654,7 +1749,9 @@ static uint8_t app_launch(uint8_t slot)
                       &app_state.handoff_from, sent, APP_JOURNAL_RESERVE);
 
     app_state.allow_screen_saver = (h.flags & APP_FLAG_SCREEN_SAVER) != 0;
-    app_state.screen_saver_wake = false;
+    /* A key still down at launch (a long press started the app) does not exist for the app until it is
+     * released: get_key() returns no key meanwhile, so e.g. EXIT does not quit the app at once. */
+    app_state.screen_saver_wake = KEYBOARD_GetKey() != KEY_INVALID;
     APP_ModalScreenSaverExit();
     BACKLIGHT_TurnOn();
 
@@ -1688,6 +1785,9 @@ static uint8_t app_launch(uint8_t slot)
     app_entry_t entry = (app_entry_t)(((uint32_t)ws + h.entry_off) | 1u);
     app_cyc_base = APP_CYC_DIAGNOSTIC_START - app_cycles_raw();
     entry(&app_api);
+
+    /* An indicator the app left on must not stay on. */
+    app_led_set(APP_LED_ORANGE, false);
 
     /* A capture the app left open must not keep PA4 and the DAC. */
     app_af_capture_close();
@@ -1773,8 +1873,13 @@ uint8_t APP_LaunchOverlay(uint8_t slot)
         app_state.handoff_next = 0;
         const uint32_t started = SCHEDULER_GetTick10ms();
         const uint8_t rc = app_launch(slot);
-        if (rc != APP_OK || !app_state.handoff_next)
+        if (rc != APP_OK || !app_state.handoff_next) {
+            /* The key that ended the app (EXIT, usually) may still be down: wait for its release, or the
+             * resident key handler would take it as a new press (e.g. EXIT bound to switch the main VFO)
+             * when this returns to the main screen. */
+            APP_WaitKeyRelease();
             return rc;
+        }
         slot = app_state.handoff_next - 1u;
         fast_hops = SCHEDULER_GetTick10ms() - started < APP_HANDOFF_FAST_10MS ? fast_hops + 1u : 0u;
         /* The key that ended the sender must not reach the target as a press. */

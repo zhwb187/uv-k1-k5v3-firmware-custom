@@ -55,9 +55,11 @@
  *      (deferred update of the current VFO)
  *   4  mr: memory-channel query, scan-list name and deferred selection;
  *      tx_power (the PA setting of the app's own transmissions);
- *      gps_position: fresh position supplied by a connected K5Viewer host */
+ *      gps_position: fresh position supplied by a connected K5Viewer host
+ *   5  led_set (green / red / orange indicator); the input method for Chinese and ASCII text
+ *      (ime_begin / ime_key / ime_panel / ime_badge, APP_CAP_TEXTINPUT) */
 #define APP_ABI_MAJOR  1u
-#define APP_API_LEVEL  4u
+#define APP_API_LEVEL  5u
 
 /* App name length in app_header_t, the name handoff() takes (API level 3). */
 #define APP_NAME_LEN    16
@@ -527,7 +529,42 @@ typedef struct app_api {
      * persisted: applications keep their own stored position as fallback. */
     bool     (*gps_position)(app_gps_position_t *out);
 
+    /* ---- API level 5: indicator LED ----
+     * color is a mask of APP_LED_*; the colors in the mask are switched on or off, the others
+     * are left alone. The radio only has a green and a red LED (the blue one while charging is
+     * driven by the charger). Red also means "transmitting" to the user: do not leave it on
+     * while receiving. The firmware switches both off when the app returns. */
+    void     (*led_set)(uint8_t color, bool on);
+
+    /* ---- API level 5: input method (APP_CAP_TEXTINPUT, the Chinese build) ----
+     * Three independent parts: the app draws its own input field and calls
+     *   ime_begin(layout, mode)  start an input: layout APP_IME_LAYOUT_*, mode APP_IME_EN / PY
+     *   ime_key(key, held, buf, cap, &cursor)  one key press (APP_KEY_*, held = long-press event)
+     *                            of the field buf[cap] (cap 2..64, padded with spaces); returns
+     *                            APP_IME_* flags, 0 when the key is not for the input method
+     *   ime_panel(page)          draw the pinyin line and the candidates from frame buffer page
+     *                            `page` (5 pages for FULL, 3 for COMPACT; nothing in EN mode)
+     *   ime_badge(x, y)         draw the 19 x 9 "PY" / "EN" badge at frame buffer row y
+     * A Chinese character is two bytes (GB2312, both >= 0xA1) and takes two cells of the field.
+     * Without the capability the calls do nothing and ime_key returns 0. */
+    void     (*ime_begin)(uint8_t layout, uint8_t mode);
+    uint8_t  (*ime_key)(uint8_t key, bool held, char *buf, uint8_t cap, uint8_t *cursor);
+    void     (*ime_panel)(uint8_t page);
+    void     (*ime_badge)(uint8_t x, uint8_t y);
+
 } app_api_t;
+
+/* Indicator LED colors (API level 5). */
+#define APP_LED_GREEN   0x01u
+#define APP_LED_RED     0x02u
+#define APP_LED_ORANGE  (APP_LED_GREEN | APP_LED_RED)
+
+/* Input method (API level 5). */
+enum { APP_IME_LAYOUT_FULL = 0, APP_IME_LAYOUT_COMPACT = 1 };   /* 9 characters on 2 rows / 4 on 1 */
+enum { APP_IME_EN = 0, APP_IME_PY = 1 };
+#define APP_IME_USED     0x01u   /* the key was used by the input method                    */
+#define APP_IME_CHANGED  0x02u   /* text or cursor changed: redraw the input field          */
+#define APP_IME_REDRAW   0x04u   /* candidates or mode changed: redraw the panel / badge    */
 
 /* Serial ports and serial_ctl state bits (API level 3). */
 enum { APP_SERIAL_USB = 0, APP_SERIAL_KPLUG = 1 };
@@ -550,7 +587,9 @@ _Static_assert(offsetof(app_api_t, handoff) == 356u &&
                offsetof(app_api_t, mr) == 396u &&
                offsetof(app_api_t, tx_power) == 400u &&
                offsetof(app_api_t, gps_position) == 404u &&
-               sizeof(app_api_t) == 408u,
+               offsetof(app_api_t, led_set) == 408u &&
+               offsetof(app_api_t, ime_badge) == 424u &&
+               sizeof(app_api_t) == 428u,
                "app_api_t is append-only: every edition shares this layout");
 
 /* Wrap-safe modular ordering for deadlines less than half a cycle-counter

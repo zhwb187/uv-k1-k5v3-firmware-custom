@@ -163,6 +163,8 @@ enum
     MENU_F2SHRT,
     MENU_F2LONG,
     MENU_MLONG,
+    MENU_ESHRT,
+    MENU_ELONG,
     MENU_BATTYP,
 #if defined(ENABLE_FEAT_F4HWN) && defined(ENABLE_FEAT_F4HWN_LOGO_SAV)
     MENU_SET_SAV
@@ -190,6 +192,9 @@ enum {
 #define MENU_LEVEL_ITEMS 1
 
 extern const char CategoryNames[CAT_COUNT][9];
+#ifdef ENABLE_FEAT_F4HWN_CN
+extern const char CategoryNamesEn[CAT_COUNT][9];
+#endif
 extern uint8_t            gMenuCategory;
 extern uint8_t            gMenuLevel;
 extern uint8_t            gCatOrder[];
@@ -204,9 +209,27 @@ extern const uint8_t FIRST_HIDDEN_MENU_ITEM;
 extern const uint8_t MenuListId[];
 extern const char    MenuListName[][MENU_NAME_SIZE];
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+/* CN option texts are "Chinese\nEnglish"; the English part is what the RX/TX screens show
+ * (3x5 / small fonts). UI_KeepLastLine() cuts a copy down to that last line. */
+#include <string.h>
+static inline void UI_KeepLastLine(char *s)
+{
+    char *nl = strrchr(s, '\n');
+    if (nl)
+        memmove(s, nl + 1, strlen(nl));
+}
+extern const char            gSubMenu_TXP[8][13];
+#else
+#define UI_KeepLastLine(s) ((void)0)
 extern const char            gSubMenu_TXP[8][6];
+#endif
 extern const char            gSubMenu_SFT_D[3][4];
+#ifdef ENABLE_FEAT_F4HWN_CN
+extern const char            gSubMenu_W_N[2][10];
+#else
 extern const char            gSubMenu_W_N[2][7];
+#endif
 extern const char            gSubMenu_OFF_ON[2][4];
 extern const char*                  gSubMenu_NA;
 extern const char* const            gSubMenu_TOT[11];
@@ -234,14 +257,23 @@ extern const char            gSubMenu_D_RSP[4][11];
         extern const char    gSubMenu_SET_SCN[2][7];
     #endif
     #ifdef ENABLE_FEAT_F4HWN_NARROWER
+    #ifdef ENABLE_FEAT_F4HWN_CN
+        extern const char    gSubMenu_SET_NFM[2][12];
+    #else
         extern const char    gSubMenu_SET_NFM[2][9];
+    #endif
     #endif
     #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
         extern const char    gSubMenu_SET_KEY[5][9];
     #endif
     #ifdef ENABLE_FEAT_F4HWN_AUDIO
+    #ifdef ENABLE_FEAT_F4HWN_CN
+        extern const char    gSubMenu_SET_AUD_FM[5][11];
+        extern const char    gSubMenu_SET_AUD_AM[3][11];
+    #else
         extern const char    gSubMenu_SET_AUD_FM[5][6];
         extern const char    gSubMenu_SET_AUD_AM[3][6];
+    #endif
     #endif
     #ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
         extern const char    gSubMenu_SET_SAV[][7];
@@ -259,8 +291,16 @@ extern const char gSubMenu_PTT_ID[5][15];
     extern const char        gSubMenu_PONMSG[4][8];
 #endif
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+extern const char            gSubMenu_ROGER[3][9];
+#else
 extern const char            gSubMenu_ROGER[3][6];
+#endif
+#ifdef ENABLE_FEAT_F4HWN_CN
+extern const char            gSubMenu_RESET[2][6];
+#else
 extern const char            gSubMenu_RESET[2][4];
+#endif
 extern const char            gSubMenu_F_LOCK[F_LOCK_LEN][25];
 extern const char            gSubMenu_RX_TX[4][6];
 extern const char            gSubMenu_BAT_TXT[3][8];

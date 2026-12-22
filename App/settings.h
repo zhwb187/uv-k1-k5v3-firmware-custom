@@ -135,8 +135,15 @@ enum ACTION_OPT_t {
     ACTION_OPT_FOXHUNT        = 22,
     ACTION_OPT_BEACON         = 23,
     ACTION_OPT_TONECALL       = 24,
+    ACTION_OPT_APP_SPECTRUM3D = 25,   /* run the "Spectrum3D" overlay app directly */
+    ACTION_OPT_APP_LIST       = 26,   /* the overlay-apps list (F + 7) */
+    ACTION_OPT_APP_OPEN_1     = 27,   /* OPEN APP 1..5: run the overlay app set by parameter 1..5 */
+    ACTION_OPT_APP_OPEN_2     = 28,
+    ACTION_OPT_APP_OPEN_3     = 29,
+    ACTION_OPT_APP_OPEN_4     = 30,
+    ACTION_OPT_APP_OPEN_5     = 31,
 
-    ACTION_OPT_LEN            = 25
+    ACTION_OPT_LEN            = 32
 };
 
 #ifdef ENABLE_VOICE
@@ -292,6 +299,9 @@ typedef struct {
     uint8_t               field79_0x97;
 
     uint8_t               KEY_M_LONG_PRESS_ACTION;
+    uint8_t               KEY_EXIT_SHORT_PRESS_ACTION;   /* main screen, nothing to cancel */
+    uint8_t               KEY_EXIT_LONG_PRESS_ACTION;
+    char                  APP_LAUNCH_PARAM[5][16];       /* OPEN APP 1..5: slot number (from 1) or app name */
     uint8_t               BACKLIGHT_MIN;
     uint8_t               BACKLIGHT_MAX;
     BATTERY_Type_t        BATTERY_TYPE;

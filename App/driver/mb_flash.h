@@ -180,6 +180,9 @@ uint8_t MB_AssetWrite(uint8_t slot, uint32_t offset, const uint8_t *data, uint32
 /*   0x101000  multiboot state B (4 KiB marker)        ] redundant            */
 /*   0x102000  overlay apps + expansion reserve (100 slots max)               */
 /*   0x1CA000  firmware assets, 16 KiB per firmware slot (5 x 16 KiB)         */
+/*   (ENABLE_FEAT_F4HWN_CN: Chinese pinyin table at 0x012000 (24 KiB) and the   */
+/*    Chinese fonts at 0x195000-0x1C9FFF (212 KiB), see cn_font.h; the app      */
+/*    reserve then ends at slot 72 instead of 99)                               */
 /*   0x1DE000  Sonic 4K interoperability reserve through 0x1FFFFF (136 KiB)    */
 /*                                                                            */
 /* Banks are 64 KiB for headroom; the live config footprint is ~44 KiB (max   */

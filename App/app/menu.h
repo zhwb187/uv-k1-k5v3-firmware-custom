@@ -36,5 +36,8 @@ void MENU_CssScanFound(void);
 void MENU_StopCssScan(void);
 
 void MENU_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld);
+#ifdef ENABLE_FEAT_F4HWN_CN
+void MENU_NameEditTick(void);
+#endif
 
 #endif

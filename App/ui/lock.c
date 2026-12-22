@@ -37,7 +37,7 @@ static void Render(void)
     UI_StatusClear();
     UI_DisplayClear();
 
-    UI_PrintString("PASSWORD", 0, 127, 1, 10);
+    UI_PrintString(UI_STR("PASSWORD", ZH_PASSWORD), 0, 127, 1, 10);
     for (i = 0; i < 6; i++)
         String[i] = (gInputBox[i] == 10) ? '-' : 'x';
     String[6] = 0;

@@ -154,7 +154,9 @@ bool RXTX_LOG_IsEnabled(void)
            gEeprom.KEY_1_LONG_PRESS_ACTION  == ACTION_OPT_RXTX_LOG ||
            gEeprom.KEY_2_SHORT_PRESS_ACTION == ACTION_OPT_RXTX_LOG ||
            gEeprom.KEY_2_LONG_PRESS_ACTION  == ACTION_OPT_RXTX_LOG ||
-           gEeprom.KEY_M_LONG_PRESS_ACTION  == ACTION_OPT_RXTX_LOG;
+           gEeprom.KEY_M_LONG_PRESS_ACTION  == ACTION_OPT_RXTX_LOG ||
+           gEeprom.KEY_EXIT_SHORT_PRESS_ACTION == ACTION_OPT_RXTX_LOG ||
+           gEeprom.KEY_EXIT_LONG_PRESS_ACTION  == ACTION_OPT_RXTX_LOG;
 }
 
 static void RXTX_LOG_ResetActiveSession(void)
@@ -1349,7 +1351,7 @@ static void RXTX_LOG_ShowClearConfirm(void)
 
 void UI_DisplayRxTxLog(void)
 {
-    char detail[8];
+    char detail[16];   // CN option texts are "Chinese\nEnglish" (see UI_KeepLastLine)
     char title[16];
     RXTX_LogEntry_t entry;
 
@@ -1409,9 +1411,10 @@ void UI_DisplayRxTxLog(void)
         GUI_DisplaySmallest(isTx ? "TX" : "RX", 95, (uint8_t)((row * 8u) + 1u), false, true);
 
         if (gLogDetailMode == RXTX_LOG_DETAIL_SMETER) {
-            if (isTx)
+            if (isTx) {
                 FW_ASSETS_STRCPY(detail, gSubMenu_TXP, MIN(entry.sMeter, ARRAY_SIZE(gSubMenu_TXP) - 1u));
-            else
+                UI_KeepLastLine(detail);   // 3x5 font: the English part only
+            } else
                 RXTX_LOG_FormatSMeter(entry.sMeter, detail);
         } else if (gLogDetailMode == RXTX_LOG_DETAIL_BATT) {
             const uint16_t volt = RXTX_LOG_BATT_OFFSET + entry.battVolt;

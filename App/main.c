@@ -58,6 +58,9 @@
 #ifdef ENABLE_FEAT_F4HWN_FW_ASSETS
     #include "fw_assets.h"
 #endif
+#ifdef ENABLE_FEAT_F4HWN_CN
+    #include "cn_font.h"
+#endif
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
     #include "apps/app_menu.h"
     #include "apps/app_overlay.h"
@@ -107,6 +110,9 @@ void Main(void)
      * blank: the assets of a freshly flashed firmware are written by UV Studio
      * once it runs. */
     FW_ASSETS_Init(MB_GetRunningSlot());
+#endif
+#ifdef ENABLE_FEAT_F4HWN_CN
+    CN_FONT_Init();
 #endif
 
     boot_counter_10ms = 250;   // 2.5 sec

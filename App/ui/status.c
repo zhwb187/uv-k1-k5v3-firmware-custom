@@ -378,7 +378,11 @@ void UI_DisplayStatus()
         if (gMenuLevel == MENU_LEVEL_CAT)
             strcpy(text, "MENU");
         else
+            #ifdef ENABLE_FEAT_F4HWN_CN
+            FW_ASSETS_STRCPY(text, CategoryNamesEn, gMenuCategory);   // 3x5 font: no Chinese glyphs
+#else
             FW_ASSETS_STRCPY(text, CategoryNames, gMenuCategory);
+#endif
 
         // & 0xDF uppercases letters (labels are letters only).
         for (; text[n] != '\0'; n++)

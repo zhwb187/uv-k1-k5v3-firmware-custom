@@ -99,6 +99,7 @@
                 "ENABLE_FEAT_F4HWN_OVERLAY_APPS": false,
                 "ENABLE_FEAT_F4HWN_FW_ASSETS": false,
                 "ENABLE_FEAT_F4HWN_SET_FNT": false,
+                "ENABLE_FEAT_F4HWN_CN": false,
                 "ENABLE_AGC_SHOW_DATA": false,
                 "ENABLE_UART_RW_BK_REGS": false,
                 "ENABLE_SWD": false,
@@ -180,6 +181,23 @@
                 "EDITION_STRING": "Service",
                 "TARGET": "f4hwn.service"
             }
+        },
+        {
+            "name": "FusionCN",
+            "inherits": "Fusion",
+            "cacheVariables": {
+                "ENABLE_FEAT_F4HWN_CN": true,
+                "ENABLE_FEAT_F4HWN_EXT_FLASH_RW": true,
+                "TARGET": "f4hwn.fusion_cn"
+            }
+        },
+        {
+            "name": "ServiceCN",
+            "inherits": "Service",
+            "cacheVariables": {
+                "ENABLE_FEAT_F4HWN_CN": true,
+                "TARGET": "f4hwn.service_cn"
+            }
         }
     ],
     "buildPresets": [
@@ -194,6 +212,14 @@
         {
             "name": "Service",
             "configurePreset": "Service"
+        },
+        {
+            "name": "FusionCN",
+            "configurePreset": "FusionCN"
+        },
+        {
+            "name": "ServiceCN",
+            "configurePreset": "ServiceCN"
         }
     ]
 }
