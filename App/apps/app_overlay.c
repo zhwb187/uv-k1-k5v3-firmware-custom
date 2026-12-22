@@ -100,7 +100,11 @@ _Static_assert(APP_SLOT_BASE(APP_SLOT_COUNT) <= 0x001DE000u,
 /* The app region may grow up to 100 slots; the firmware asset zones follow. */
 #ifdef ENABLE_FEAT_F4HWN_CN
 /* The Chinese fonts take the top of the reserve (cn_font.h): slots 0..72. */
+#ifdef ENABLE_FEAT_F4HWN_CN14
+#define APP_SLOT_CEILING 69u     /* the 14x14 font starts at 0x18C000 */
+#else
 #define APP_SLOT_CEILING 73u
+#endif
 _Static_assert(APP_SLOT_COUNT <= APP_SLOT_CEILING &&
                APP_SLOT_BASE(APP_SLOT_CEILING) <= CN_FONT_BASE &&
                CN_FONT_END == MB_ASSET_REGION_BASE,

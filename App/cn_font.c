@@ -19,7 +19,7 @@
 #include "driver/py25q16.h"
 
 #define COLS            94u
-#define HAN_GLYPH_BYTES 18u
+#define HAN_GLYPH_BYTES CN_HAN_GLYPH_BYTES
 #define PY_HDR_SIZE     16u
 #define PY_REC_SIZE     8u
 
@@ -57,9 +57,9 @@ void CN_FONT_Init(void)
     gFontOk = false;
     gPinyinOk = false;
 
-    /* font header: "CNF1", version 1, 64-byte header, CRC-32 of the first 60 bytes */
+    /* font header: "CNF1" ("CNF2" for the 14x14 build), version 1, 64-byte header, CRC-32 of the first 60 bytes */
     PY25Q16_ReadBufferSafe(CN_FONT_BASE, h, sizeof(h));
-    if (memcmp(h, "CNF1", 4) == 0 && Le16(h + 4) == 1u && Le16(h + 6) == 64u &&
+    if (memcmp(h, CN_FONT_MAGIC, 4) == 0 && Le16(h + 4) == 1u && Le16(h + 6) == 64u &&
         Crc32(h, 60) == Le32(h + 60) &&
         Le32(h + 8)  == CN_SYM_BASE   && Le32(h + 16) == CN_HAN_BASE &&
         Le32(h + 24) == CN_SMALL_BASE && Le32(h + 32) == CN_PINYIN_BASE)
@@ -91,19 +91,32 @@ static bool GbPos(uint16_t gb, uint8_t *r, uint8_t *c)
     return true;
 }
 
-/* 18 bytes = 12 columns x 12 bits (rows 2..13), LSB first -> 16x16 page layout. */
+#ifdef ENABLE_FEAT_F4HWN_CN14
+/* 23 bytes = 13 columns (2..14) x 14 bits (rows 1..14), LSB first -> 16x16 page layout. */
+#define UNPACK_COLS 13u
+#define UNPACK_BITS 14u
+#define UNPACK_COL0 2u
+#define UNPACK_ROW0 1u
+#else
+/* 18 bytes = 12 columns (2..13) x 12 bits (rows 2..13), LSB first -> 16x16 page layout. */
+#define UNPACK_COLS 12u
+#define UNPACK_BITS 12u
+#define UNPACK_COL0 2u
+#define UNPACK_ROW0 2u
+#endif
+
 static void Unpack12(const uint8_t *in, uint8_t *out)
 {
     memset(out, 0, CN_BIG_BYTES);
-    for (uint8_t i = 0; i < 12; i++)
+    for (uint8_t i = 0; i < UNPACK_COLS; i++)
     {
-        const uint16_t bit = (uint16_t)i * 12u;
+        const uint16_t bit = (uint16_t)i * UNPACK_BITS;
         const uint8_t *p = in + (bit >> 3);
         const uint32_t w = p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16);
-        const uint16_t col = (uint16_t)(((w >> (bit & 7u)) & 0xFFFu) << 2);   /* rows 2..13 */
+        const uint16_t col = (uint16_t)(((w >> (bit & 7u)) & ((1u << UNPACK_BITS) - 1u)) << UNPACK_ROW0);
 
-        out[2 + i]  = (uint8_t)col;
-        out[18 + i] = (uint8_t)(col >> 8);
+        out[UNPACK_COL0 + i]      = (uint8_t)col;
+        out[16u + UNPACK_COL0 + i] = (uint8_t)(col >> 8);
     }
 }
 

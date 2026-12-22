@@ -332,6 +332,12 @@ if(ENABLE_FEAT_F4HWN_CN AND NOT ENABLE_FEAT_F4HWN_FW_ASSETS)
     message(FATAL_ERROR "ENABLE_FEAT_F4HWN_CN requires ENABLE_FEAT_F4HWN_FW_ASSETS.")
 endif()
 
+# 14x14 glyph window (13 x 14 hanzi, header "CNF2"): another font layout, see App/cn_font.h.
+enable_feature(ENABLE_FEAT_F4HWN_CN14)
+if(ENABLE_FEAT_F4HWN_CN14 AND NOT ENABLE_FEAT_F4HWN_CN)
+    message(FATAL_ERROR "ENABLE_FEAT_F4HWN_CN14 requires ENABLE_FEAT_F4HWN_CN.")
+endif()
+
 enable_feature(ENABLE_FEAT_F4HWN_QRCODE)
 enable_feature(ENABLE_FEAT_F4HWN_LOGO)
 enable_feature(ENABLE_FEAT_F4HWN_LOGO_SAV)

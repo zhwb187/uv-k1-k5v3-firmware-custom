@@ -15,7 +15,7 @@ FLASH = 0x200000
 SLOT0, STRIDE, IMG_OFF = 0x020000, 0x20000, 0x1000
 ASSET_BASE, ASSET_SIZE = 0x1CA000, 0x4000
 INT_APP_SIZE = 0x1D800
-FONT_BASE, PINYIN_BASE = 0x195000, 0x012000
+FONT_BASE, FONT_BASE14, PINYIN_BASE = 0x195000, 0x18C000, 0x012000
 APP_BASE, APP_STRIDE, APP_SLOTS = 0x102000, 0x2000, 64
 APP_ASSET_OFF, APP_CODE_OFF = 0x100, 0x1000
 
@@ -87,8 +87,10 @@ def main():
 
     img = bytearray(b'\xff' * FLASH)
     font, pinyin = open(a.font, 'rb').read(), open(a.pinyin, 'rb').read()
-    assert font[:4] == b'CNF1' and pinyin[:4] == b'CNP1'
-    put(img, FONT_BASE, font)
+    assert font[:4] in (b'CNF1', b'CNF2') and pinyin[:4] == b'CNP1'
+    font_base = FONT_BASE if font[:4] == b'CNF1' else FONT_BASE14     # CNF2: the 14x14 font
+    assert font_base + len(font) == ASSET_BASE
+    put(img, font_base, font)
     put(img, PINYIN_BASE, pinyin)
 
     # Main: only its asset zone (the host restore erases it; the firmware re-creates slot 0 itself)

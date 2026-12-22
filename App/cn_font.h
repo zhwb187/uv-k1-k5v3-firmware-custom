@@ -24,6 +24,14 @@
  *   0x1BB000  small font 8x8      60 KiB   rows 1..9 + 16..87,  8 B / glyph
  *   0x1CA000  firmware assets (unchanged)
  *
+ * ENABLE_FEAT_F4HWN_CN14 (14x14 glyph window, header "CNF2") keeps the pinyin table,
+ * the small font and the firmware assets where they are, and packs the hanzi as
+ * 13 columns x 14 rows (rows 1..14, 23 B / glyph, 152 KiB):
+ *   0x18C000  font header          4 KiB   (header "CNF2")
+ *   0x18D000  big font, symbols   28 KiB   (as above)
+ *   0x194000  big font, hanzi    156 KiB   GB2312 rows 16..87, 23 B / glyph
+ *   0x1BB000  small font 8x8      60 KiB   (as above)
+ *
  * Row r = high byte - 0xA0, column c = low byte - 0xA0.
  */
 
@@ -35,12 +43,25 @@
 
 #define CN_PINYIN_BASE   0x00012000u
 #define CN_PINYIN_SIZE   0x00006000u
+#ifdef ENABLE_FEAT_F4HWN_CN14
+#define CN_FONT_BASE     0x0018C000u
+#define CN_FONT_HDR_SIZE 0x00001000u
+#define CN_SYM_BASE      0x0018D000u
+#define CN_SYM_SIZE      0x00007000u
+#define CN_HAN_BASE      0x00194000u
+#define CN_HAN_SIZE      0x00027000u
+#define CN_HAN_GLYPH_BYTES 23u
+#define CN_FONT_MAGIC    "CNF2"
+#else
 #define CN_FONT_BASE     0x00195000u
 #define CN_FONT_HDR_SIZE 0x00001000u
 #define CN_SYM_BASE      0x00196000u
 #define CN_SYM_SIZE      0x00007000u
 #define CN_HAN_BASE      0x0019D000u
 #define CN_HAN_SIZE      0x0001E000u
+#define CN_HAN_GLYPH_BYTES 18u
+#define CN_FONT_MAGIC    "CNF1"
+#endif
 #define CN_SMALL_BASE    0x001BB000u
 #define CN_SMALL_SIZE    0x0000F000u
 #define CN_FONT_END      0x001CA000u      /* == MB_ASSET_REGION_BASE */

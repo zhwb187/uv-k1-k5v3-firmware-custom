@@ -38,3 +38,4 @@ App/apps-my/*/*_assets.h
 App/apps-my/*/test/out/
 App/apps/*/*.app
 tools/cnfont/out/
+tools/cnfont/out14/
