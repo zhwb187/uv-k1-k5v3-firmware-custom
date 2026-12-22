@@ -21,6 +21,7 @@ FONT_END  = 0x1CA000
 GLYPH     = 23                       # 13 columns (2..14) x 14 rows (1..14) = 182 bits
 COL0, NCOL, ROW0, NROW = 2, 13, 1, 14
 K1_HAN, K1_L1, K1_L2 = 0x110000, 154, 3914   # glyph slot of GB2312 B0A1 and D8A1, 94 columns per row
+K1_SYM = 0x106300                            # GB2312 A1A1 (rows 1..9, 94 columns per row, 32 B/glyph)
 
 
 def pack14(gl):
@@ -66,7 +67,20 @@ def main():
     base = open(a.base, 'rb').read()
     assert len(k1) == 0x200000 and len(base) == g.FONT_END - g.FONT_BASE and base[:4] == b'CNF1'
 
-    sym = base[g.SYM_BASE - g.FONT_BASE:][:846 * 32]
+    # symbols: the factory glyph wherever it has one, else the 12x12 font's glyph
+    old_sym = base[g.SYM_BASE - g.FONT_BASE:][:846 * 32]
+    sym = bytearray()
+    from_k1 = 0
+    for i in range(846):
+        gl = k1[K1_SYM + i * 32:K1_SYM + i * 32 + 32]
+        if any(gl):
+            sym += gl; from_k1 += 1
+        else:
+            sym += old_sym[i * 32:i * 32 + 32]
+    sym = bytes(sym)
+    print("symbols: %d from the factory font, %d from the 12x12 font (%d empty in both)" % (
+        from_k1, sum(1 for i in range(846) if not any(k1[K1_SYM + i * 32:K1_SYM + i * 32 + 32]) and any(old_sym[i * 32:i * 32 + 32])),
+        sum(1 for i in range(846) if not any(k1[K1_SYM + i * 32:K1_SYM + i * 32 + 32]) and not any(old_sym[i * 32:i * 32 + 32]))))
     small = base[g.SMALL_BASE - g.FONT_BASE:][:7614 * 8]
     han = bytearray()
     blank = 0
