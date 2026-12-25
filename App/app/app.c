@@ -2548,7 +2548,7 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         }
 
         if (gScreenToDisplay == DISPLAY_MENU)       // 1of11
-            gMenuCountdown = menu_timeout_500ms;
+            gMenuCountdown = MISC_MenuTimeout(false);
 
 #ifdef ENABLE_DTMF_CALLING
         if (gDTMF_DecodeRingCountdown_500ms > 0) { // cancel the ringing
@@ -2774,7 +2774,7 @@ Skip:
     }
 
     if (gFlagAcceptSetting) {
-        gMenuCountdown = menu_timeout_500ms;
+        gMenuCountdown = MISC_MenuTimeout(false);
 
         MENU_AcceptSetting();
 
@@ -2874,7 +2874,7 @@ Skip:
 
     if (gFlagRefreshSetting) {
         gFlagRefreshSetting = false;
-        gMenuCountdown      = menu_timeout_500ms;
+        gMenuCountdown      = MISC_MenuTimeout(false);
 
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
         if (gMenuLevel != MENU_LEVEL_CAT)

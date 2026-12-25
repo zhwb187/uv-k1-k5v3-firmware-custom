@@ -179,11 +179,8 @@ static bool InsertGap(char *name, int c, uint8_t n)
 static void StepRight(const char *name, int *cursor)
 {
     *cursor += IME_CharLenAt(name, *cursor);
-    if (*cursor > (int)gCap - 1)
-    {
-        *cursor = (int)gCap - 1;
-        IME_AlignCursor(name, cursor);          /* the last character, not the middle of a Chinese one */
-    }
+    if (*cursor > (int)gCap)
+        *cursor = (int)gCap;                    /* the cursor may stand after the last cell (field full) */
 }
 
 void IME_Delete(char *name, int *cursor)
@@ -208,8 +205,19 @@ void IME_Delete(char *name, int *cursor)
         }
     }
 
-    if (i > (int)gCap - 1)
-        i = (int)gCap - 1;
+    /* The character before the cursor; at the first position there is nothing to delete. */
+    if (i > (int)gCap)
+        i = (int)gCap;
+    if (i <= 0)
+        return;
+
+    {
+        const uint8_t s = CharStartLen(name, i - 1, &len);
+        memmove(name + s, name + s + len, gCap - s - len);
+        memset(name + gCap - len, ' ', len);
+        *cursor = s;
+        return;
+    }
 
     /* The cursor cannot go past the last cell: when the field is full it stays on the last character,
      * and that is the one to delete. Otherwise the character before the cursor (or the one under it
@@ -309,11 +317,8 @@ static bool PickHanzi(uint8_t k, char *name, int *cursor)
     name[*cursor + 1] = (char)(gb & 0xFFu);
 
     *cursor += 2;
-    if (*cursor > (int)gCap - 1)
-    {
-        *cursor = (int)gCap - 1;
-        IME_AlignCursor(name, cursor);
-    }
+    if (*cursor > (int)gCap)
+        *cursor = (int)gCap;
 
     ClearTyped();
     return true;
@@ -330,7 +335,7 @@ bool IME_PyDigit(uint8_t digit, char *name, int *cursor)
             return false;
         if (!InsertGap(name, *cursor, 1u))
             return false;
-        if (*cursor < (int)gCap - 1)
+        if (*cursor < (int)gCap)
             (*cursor)++;
         return true;
     }
@@ -409,8 +414,8 @@ uint8_t IME_Key(uint8_t key, bool held, char *buf, uint8_t cap, uint8_t *cursor)
     if (cap < 2u || cap > IME_CAP_MAX)
         return 0;
     gCap = cap;
-    if (c >= (int)cap)
-        c = (int)cap - 1;
+    if (c > (int)cap)
+        c = (int)cap;
 
     if (key == KEY_INVALID)
     {   /* poll: the multi-tap times out by itself, the character is final and the cursor moves past it */
@@ -510,8 +515,6 @@ uint8_t IME_Key(uint8_t key, bool held, char *buf, uint8_t cap, uint8_t *cursor)
 
             while (end && buf[end - 1u] == ' ')
                 end--;
-            if (end > cap - 1u)
-                end = (uint8_t)(cap - 1u);
             int e = end;
             IME_AlignCursor(buf, &e);
 

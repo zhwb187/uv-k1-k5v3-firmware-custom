@@ -1417,7 +1417,7 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         const bool shortEv = !bKeyPressed && !bKeyHeld;
         const bool longEv  = bKeyPressed && bKeyHeld;
 
-        if (edit_index < 10 && (shortEv || longEv))
+        if (edit_index <= NAME_CUR_MAX && (shortEv || longEv))
         {
             gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
 
@@ -1960,9 +1960,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
                 int end = 10;
                 while (end > 0 && (edit[end - 1] == ' ' || edit[end - 1] == '\0'))
                     end--;
-                if (end > 9)
-                    end = 9;                         // a full name: the last character
-                edit_index = end;
+                edit_index = end;                    // a full name: the 11th cell
                 IME_AlignCursor(edit, &edit_index);  // never in the middle of a Chinese character
             }
 #endif
@@ -1973,7 +1971,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
             return;
         }
         else
-        if (edit_index >= 0 && edit_index < 10)
+        if (edit_index >= 0 && edit_index <= NAME_CUR_MAX)
         {   // editing the channel name characters
             edit_last_key = 255;
 
@@ -1989,7 +1987,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 #endif
 
 #ifdef ENABLE_FEAT_F4HWN_CN
-            edit_index = 10;    // MENU (short or long) confirms the name, like in the apps
+            edit_index = NAME_DONE;    // MENU (short or long) confirms the name, like in the apps
 #else
             if (bKeyHeld) {
                 edit_index = 10;
@@ -2128,7 +2126,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
  * character by itself and then moves the cursor on. */
 void MENU_NameEditTick(void)
 {
-    if (!MENU_IsEditingName())
+    if (!MENU_IsEditingName() || edit_index > NAME_CUR_MAX)
         return;
 
     uint8_t cursor = (uint8_t)edit_index;
@@ -2154,7 +2152,7 @@ static void MENU_Key_STAR(const bool bKeyPressed, const bool bKeyHeld)
         if (bKeyHeld)
             return;         // no long-press action: one delete per press
 #endif
-        if (edit_index < 10)
+        if (edit_index <= NAME_CUR_MAX)
         {
 #ifdef ENABLE_FEAT_F4HWN_CN
             IME_Delete(edit, &edit_index);
@@ -2243,7 +2241,7 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
 #ifdef ENABLE_FEAT_F4HWN_CN
     if (UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME && gIsInSubMenu && edit_index >= 0)
     {   // the input method moves the cursor (UP: previous character, DOWN: next), as in the apps
-        if (edit_index < 10 && Direction != 0)
+        if (edit_index <= NAME_CUR_MAX && Direction != 0)
         {
             uint8_t cursor = (uint8_t)edit_index;
             if (IME_Key(Direction > 0 ? KEY_UP : KEY_DOWN, false, edit, 10, &cursor))
@@ -2433,7 +2431,7 @@ void MENU_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
                 gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
 
-                if (edit_index < 10)
+                if (edit_index <= NAME_CUR_MAX)
                 {
 #ifdef ENABLE_FEAT_F4HWN_CN
                     {
@@ -2475,11 +2473,11 @@ void MENU_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             #endif
             m == MENU_BATCAL)
         {
-            gMenuCountdown = menu_timeout_long_500ms;
+            gMenuCountdown = MISC_MenuTimeout(true);
         }
         else
         {
-            gMenuCountdown = menu_timeout_500ms;
+            gMenuCountdown = MISC_MenuTimeout(false);
         }
     }
 }

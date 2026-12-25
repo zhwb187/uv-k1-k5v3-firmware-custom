@@ -32,6 +32,27 @@ const uint8_t     vfo_state_resume_countdown_500ms =  2500 / 500;  // 2.5 second
 
 const uint8_t     menu_timeout_500ms               =  20000 / 500;  // 20 seconds
 const uint16_t    menu_timeout_long_500ms          = 120000 / 500;  // 2 minutes
+#ifdef ENABLE_FEAT_F4HWN
+uint8_t           gSetting_set_ret                 = 3;             // 60 s default
+
+// 20, 30, 45, 60, 90 s, 2, 3, 5 min, never (0)
+uint16_t MISC_MenuReturnSeconds(uint8_t idx)
+{
+    static const uint16_t sec[] = { 20, 30, 45, 60, 90, 120, 180, 300, 0 };
+    return sec[idx < 9 ? idx : 3];
+}
+
+uint16_t MISC_MenuTimeout(bool longer)
+{
+    const uint16_t s = MISC_MenuReturnSeconds(gSetting_set_ret);
+    if (s == 0)
+        return 0;                                   // never auto-return
+    uint16_t t = s * 2;                             // 500 ms ticks
+    if (longer && t < menu_timeout_long_500ms)
+        t = menu_timeout_long_500ms;
+    return t;
+}
+#endif
 
 const uint8_t     DTMF_RX_live_timeout_500ms       =  6000 / 500;  // 6 seconds live decoder on screen
 #ifdef ENABLE_DTMF_CALLING

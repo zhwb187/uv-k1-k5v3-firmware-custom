@@ -92,6 +92,13 @@ extern const uint8_t        vfo_state_resume_countdown_500ms;
 
 extern const uint8_t         menu_timeout_500ms;
 extern const uint16_t        menu_timeout_long_500ms;
+#ifdef ENABLE_FEAT_F4HWN
+extern uint8_t               gSetting_set_ret;   // menu auto-return index (0..8, 8 = never)
+uint16_t                     MISC_MenuTimeout(bool longer);
+uint16_t                     MISC_MenuReturnSeconds(uint8_t idx);
+#else
+#define MISC_MenuTimeout(l) ((l) ? menu_timeout_long_500ms : menu_timeout_500ms)
+#endif
 
 extern const uint8_t         DTMF_RX_live_timeout_500ms;
 #ifdef ENABLE_DTMF_CALLING

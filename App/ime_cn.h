@@ -28,6 +28,8 @@
  * A Chinese character is two bytes (GB2312, both >= 0xA1) and takes two cells of the field; the
  * cursor is a byte position.
  *
+ *  The cursor is an insertion point, 0..cap: it stands after the last cell when the field is full
+ *  (typing is refused there). * deletes the character before the cursor, nothing at position 0.
  *  Typing inserts at the cursor and pushes the rest of the text right (it never overwrites); when
  *  the field is full nothing is typed. EN multi-tap: the first press inserts, repeating the key
  *  changes that character, another key (or a cursor move) settles it.

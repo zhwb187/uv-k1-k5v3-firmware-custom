@@ -472,6 +472,49 @@ uint8_t UI_MENU_GetViewPos(uint8_t id)
     return gMenuCursor;
 }
 
+#ifdef ENABLE_FEAT_F4HWN_CN
+/* The neighbour entries of a menu list (above / below the big current one) are drawn with the
+ * 8x8 characters and moved by whole pixel rows, so that the three entries keep four blank rows
+ * between them: the big characters leave 3 blank rows (12x12) or 1..2 (14x14) towards them. */
+#ifdef ENABLE_FEAT_F4HWN_CN14
+    #define MENU_NEIGHBOUR_UP    2u
+    #define MENU_NEIGHBOUR_DOWN  3u
+#else
+    #define MENU_NEIGHBOUR_UP    1u
+    #define MENU_NEIGHBOUR_DOWN  1u
+#endif
+
+static void UI_MENU_DrawNeighbour(const char *name, uint8_t line, bool up, uint8_t width)
+{
+    uint8_t tmp[LCD_WIDTH] = {0};
+
+    UI_PrintStringSmallBufferNormal(name, tmp);
+    if (width > LCD_WIDTH)
+        width = LCD_WIDTH;
+
+    for (uint8_t x = 0; x < width; x++)
+    {
+        const uint8_t v = tmp[x];
+
+        if (up)
+        {   // towards the top: bit 0 is the upper row
+            gFrameBuffer[line][x] |= (uint8_t)(v >> MENU_NEIGHBOUR_UP);
+            if (line > 0)
+                gFrameBuffer[line - 1][x] |= (uint8_t)(v << (8u - MENU_NEIGHBOUR_UP));
+        }
+        else
+        {
+            gFrameBuffer[line][x] |= (uint8_t)(v << MENU_NEIGHBOUR_DOWN);
+            if (line + 1u < FRAME_LINES)
+                gFrameBuffer[line + 1u][x] |= (uint8_t)(v >> (8u - MENU_NEIGHBOUR_DOWN));
+        }
+    }
+}
+#define MENU_DRAW_NEIGHBOUR(name, line, up, width) UI_MENU_DrawNeighbour((name), (line), (up), (width))
+#else
+#define MENU_DRAW_NEIGHBOUR(name, line, up, width) UI_PrintStringSmallNormal((name), 0, 0, (line))
+#endif
+
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
 // --- Etape 2a : donnee du classement par categorie (cible Fusion) ---
 // Chaque liste = les menu_id d'une categorie, DANS l'ordre d'affichage voulu
@@ -567,7 +610,7 @@ static const uint8_t CatDisplay[] = {
     MENU_SET_FNT,
 #endif
 };
-static const uint8_t CatTimers[]  = { MENU_TOT, MENU_SET_TOT, MENU_SET_EOT, MENU_SET_TMR };
+static const uint8_t CatTimers[]  = { MENU_TOT, MENU_SET_TOT, MENU_SET_EOT, MENU_SET_TMR, MENU_SET_RET };
 static const uint8_t CatAudio[]   = {
     MENU_MIC, MENU_MIC_BAR, MENU_BEEP,
 #ifdef ENABLE_FEAT_F4HWN_VOL
@@ -672,14 +715,14 @@ static void UI_MENU_DrawCategories(void)
     if (count > 1)
     {
         FW_ASSETS_STRCPY(str, CategoryNames, gCatOrder[prev]);
-        UI_PrintStringSmallNormal(str, 0, 0, 1);
+        MENU_DRAW_NEIGHBOUR(str, 1, true, sep);
     }
     FW_ASSETS_STRCPY(str, CategoryNames, gCatOrder[cur]);
     UI_PrintString(str, 0, 0, 2, 8);
     if (count > 1)
     {
         FW_ASSETS_STRCPY(str, CategoryNames, gCatOrder[next]);
-        UI_PrintStringSmallNormal(str, 0, 0, 4);
+        MENU_DRAW_NEIGHBOUR(str, 4, false, sep);
     }
 
     sprintf(str, "%02u/%02u", 1 + cur, count);
@@ -901,6 +944,19 @@ static void UI_MENU_DrawNameEditCN(void)
     edit[10] = '\0';
     UI_PrintString(edit, NAME_EDIT_X0, 0, 0, 8);
 
+#ifdef ENABLE_FEAT_F4HWN_CN14
+    /* The 14 row glyphs end on row 14, the pinyin line starts on row 16: no row of byte slots; the
+     * cursor is four points a column apart on row 15 (page 1, bit 7), under its byte cell
+     * (x .. x + 6), drawn after the pinyin line. */
+    IME_DrawPanel(2);                 // page 2: pinyin, pages 3..6: the characters (nothing in EN)
+    if (edit_index >= 0 && edit_index <= NAME_CUR_MAX)
+    {
+        const uint8_t x = (uint8_t)(NAME_EDIT_X0 + 8u * (uint8_t)edit_index);
+
+        for (uint8_t k = 0; k < 7; k += 2)
+            gFrameBuffer[1][x + k] |= 0x80;
+    }
+#else
     for (uint8_t i = 0; i < IME_NAME_LEN; i++)
     {
         const uint8_t x = (uint8_t)(NAME_EDIT_X0 + 8u * i);
@@ -918,7 +974,17 @@ static void UI_MENU_DrawNameEditCN(void)
         }
     }
 
+    if (edit_index == NAME_CUR_MAX)
+    {   // the 11th cell (name full, nothing can be typed): the cursor alone
+        const uint8_t x = (uint8_t)(NAME_EDIT_X0 + 8u * NAME_CUR_MAX);
+
+        gFrameBuffer[1][x + 3] |= 0x40;
+        for (uint8_t k = 2; k <= 4; k++)
+            gFrameBuffer[1][x + k] |= 0x80;
+    }
+
     IME_DrawPanel(2);                 // page 2: pinyin, pages 3..6: the characters (nothing in EN)
+#endif
     IME_DrawBadge(109, 47);           // screen rows 55..63
 
     ST7565_BlitFullScreen();
@@ -962,7 +1028,7 @@ void UI_DisplayMenu(void)
 #endif
 
 #ifdef ENABLE_FEAT_F4HWN_CN
-    if (m == MENU_MEM_NAME && gIsInSubMenu && edit_index >= 0 && edit_index < 10 && !gAskForConfirmation)
+    if (m == MENU_MEM_NAME && gIsInSubMenu && edit_index >= 0 && edit_index <= NAME_CUR_MAX && !gAskForConfirmation)
     {   // editing the channel name: own screen with the input method
         UI_MENU_DrawNameEditCN();
         return;
@@ -1022,7 +1088,7 @@ void UI_DisplayMenu(void)
                 if (prev_index < 0) {
                     prev_index = menu_count - 1;
                 }
-                UI_PrintStringSmallNormal(UI_MENU_Name(gMenuIndices[prev_index], menuName), 0, 0, 1);
+                MENU_DRAW_NEIGHBOUR(UI_MENU_Name(gMenuIndices[prev_index], menuName), 1, true, 48);
 
                 // current menu item - keep big n fat
                 UI_PrintString(UI_MENU_Name(gMenuIndices[menu_index], menuName), 0, 0, 2, 8);
@@ -1032,7 +1098,7 @@ void UI_DisplayMenu(void)
                 if (next_index >= menu_count) {
                     next_index = 0;
                 }
-                UI_PrintStringSmallNormal(UI_MENU_Name(gMenuIndices[next_index], menuName), 0, 0, 4);
+                MENU_DRAW_NEIGHBOUR(UI_MENU_Name(gMenuIndices[next_index], menuName), 4, false, 48);
 
 
                 // draw the menu index number/count
@@ -1719,6 +1785,18 @@ void UI_DisplayMenu(void)
                 strcpy(top_right_badge, "N/A");
                 top_right_badge_line = 5;
             }
+            break;
+        }
+
+        case MENU_SET_RET:
+        {
+            const uint16_t s = MISC_MenuReturnSeconds(gSubMenuSelection);
+            if (s == 0)
+                FW_ASSETS_STRCPY(String, gSubMenu_OFF_ON, 0);
+            else if (s >= 120)
+                sprintf(String, "%dmin", s / 60);
+            else
+                sprintf(String, "%ds", s);
             break;
         }
 

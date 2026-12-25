@@ -120,6 +120,7 @@ enum
     MENU_SET_OFF,
 #endif
 #ifdef ENABLE_FEAT_F4HWN
+    MENU_SET_RET,
     MENU_SET_PWR,
     MENU_SET_PTT,
     MENU_SET_TOT,
@@ -324,6 +325,11 @@ extern int32_t           gSubMenuSelection;
 extern char              edit_original[17];
 extern char              edit[17];
 extern int               edit_index;
+/* Channel-name editor (CN): the cursor is an insertion point, 0..NAME_CUR_MAX; NAME_CUR_MAX (the 11th
+ * cell) is only reachable when the name is full and nothing can be typed there. NAME_DONE means the
+ * editing is finished (confirmation). */
+#define NAME_CUR_MAX 10
+#define NAME_DONE    11
 extern bool              edit_is_uppercase;
 
 void UI_DisplayMenu(void);

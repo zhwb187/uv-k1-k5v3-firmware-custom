@@ -567,6 +567,7 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
 #endif
 
         gSetting_set_tmr = Data[4] & 0x01;
+        gSetting_set_ret = (Data[0] < 9) ? Data[0] : 3;
 #ifdef ENABLE_FEAT_F4HWN_SLEEP
         gSetting_set_off = (Data[4] >> 1) > 120 ? 60 : (Data[4] >> 1); 
 #endif
@@ -1258,6 +1259,7 @@ void SETTINGS_SaveSettings(void)
             (gSetting_set_met << 2) |
             (gSetting_set_gui << 3);
 
+    State[0] = gSetting_set_ret;
     State[2] = gSetting_set_lck;
 #ifdef ENABLE_FEAT_F4HWN_SET_FNT
     State[3] = gSetting_set_fnt;

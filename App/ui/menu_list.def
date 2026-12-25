@@ -123,6 +123,7 @@
     MENU_ITEM("SetRxG",      MENU_SET_RXG       ) // RX AF noise gate
 #endif
     MENU_ITEM("SetTmr",      MENU_SET_TMR       )
+    MENU_ITEM("SetRet",      MENU_SET_RET       )
 #ifdef ENABLE_FEAT_F4HWN_SLEEP
     MENU_ITEM("SetOff",       MENU_SET_OFF      )
 #endif

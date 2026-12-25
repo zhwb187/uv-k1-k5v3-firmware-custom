@@ -418,10 +418,7 @@ static void open_editor(void)
         memset(g.text + COMMENT_LIMIT, ' ', APRS_COMMENT_MAX - COMMENT_LIMIT);
     }
     if (is_text()) g.cursor = g.len;
-    if (g.item == ITEM_COMMENT) {
-        if (g.cursor >= COMMENT_LIMIT) g.cursor = COMMENT_LIMIT - 1u;
-        ime_start();
-    }
+    if (g.item == ITEM_COMMENT) ime_start();   /* a full comment: the cursor stands after the last cell */
     sync_custom();
 }
 
@@ -447,7 +444,6 @@ static void apply_preset(void)
         g.cursor = g.len;
     }
     g.active_preset = g.preset; g.screen = SCREEN_EDIT;
-    if (g.cursor >= COMMENT_LIMIT) g.cursor = COMMENT_LIMIT - 1u;
     ime_start();
 }
 

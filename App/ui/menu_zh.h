@@ -77,6 +77,7 @@
 #define ZH_MENU_SET_AUD         "\322\364  \311\253"     /* SetRxA */
 #define ZH_MENU_SET_RXG         "\324\353\311\371\303\305" /* SetRxG */
 #define ZH_MENU_SET_TMR         "\274\306\312\261\306\367" /* SetTmr */
+#define ZH_MENU_SET_RET         "\267\265\273\330\312\261" /* SetRet 返回时 */
 #define ZH_MENU_SET_OFF         "\320\335  \303\337"     /* SetOff */
 #define ZH_MENU_SET_NFM         "\263\254\325\255\264\370" /* SetNFM */
 #define ZH_MENU_SET_VOL         "\322\364\301\277\324\366" /* SetVol */
